@@ -1,5 +1,7 @@
 package ru.moyashkola.regional.ui.screens
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
 import android.content.Intent
 import android.net.Uri
@@ -8,7 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -54,7 +55,7 @@ fun ServicesScreen(
                         selected = sectionIndex == idx,
                         onClick = { sectionIndex = idx },
                         label = { Text(sections[idx]) },
-                        shape = CircleShape
+                        shape = Capsule()
                     )
                 }
             }
@@ -71,7 +72,7 @@ fun ServicesScreen(
                 }
                 items(bundle.libraryMaterials, key = { it.id }) { mat ->
                     GlassSurface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedRectangle(24.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -85,7 +86,7 @@ fun ServicesScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 GlassSurface(
-                                    shape = CircleShape,
+                                    shape = Capsule(),
                                     color = MaterialTheme.colorScheme.primaryContainer
                                 ) {
                                     Text(
@@ -112,7 +113,7 @@ fun ServicesScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(7.dp)
-                                    .clip(CircleShape)
+                                    .clip(Capsule())
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -127,7 +128,7 @@ fun ServicesScreen(
                                 if (mat.quiz.isNotEmpty()) {
                                     GlassTonalButton(
                                         onClick = { activeQuizMaterial = mat },
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedRectangle(14.dp)
                                     ) {
                                         Icon(Icons.Rounded.Quiz, null, Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
@@ -148,7 +149,7 @@ fun ServicesScreen(
                 // Сферум и объявления
                 item {
                     GlassSurface(
-                        shape = RoundedCornerShape(26.dp),
+                        shape = RoundedRectangle(26.dp),
                         color = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -176,7 +177,7 @@ fun ServicesScreen(
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sferum.ru")))
                                     }
                                 },
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedRectangle(16.dp)
                             ) {
                                 Text("Открыть")
                             }
@@ -189,9 +190,9 @@ fun ServicesScreen(
                     GlassSurface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(RoundedRectangle(24.dp))
                             .clickable { onMarkAnnouncementRead(ann.id) },
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedRectangle(24.dp),
                         color = if (unread) MaterialTheme.colorScheme.surfaceContainerHigh
                         else MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
@@ -235,7 +236,7 @@ fun ServicesScreen(
                 val meal = bundle.mealDay
                 item {
                     GlassSurface(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedRectangle(28.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -285,7 +286,7 @@ fun ServicesScreen(
                 }
                 items(bundle.skudEvents, key = { it.id }) { ev ->
                     GlassSurface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedRectangle(22.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -332,7 +333,7 @@ fun ServicesScreen(
                 val info = bundle.schoolInfo
                 item {
                     GlassSurface(
-                        shape = RoundedCornerShape(26.dp),
+                        shape = RoundedRectangle(26.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -351,7 +352,7 @@ fun ServicesScreen(
                             Spacer(Modifier.height(6.dp))
                             GlassTonalButton(
                                 onClick = { onOpenWebPortal(region.portalUrl) },
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedRectangle(16.dp)
                             ) {
                                 Icon(Icons.Rounded.Language, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -364,7 +365,7 @@ fun ServicesScreen(
                 item {
                     ExpressiveSectionHeader(title = "Расписание звонков")
                     GlassSurface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedRectangle(24.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -386,7 +387,7 @@ fun ServicesScreen(
                 item {
                     ExpressiveSectionHeader(title = "График каникул")
                     GlassSurface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedRectangle(24.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -412,7 +413,7 @@ fun ServicesScreen(
                 }
                 items(info.teachers, key = { it.name }) { t ->
                     GlassSurface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedRectangle(20.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -453,7 +454,7 @@ fun ServicesScreen(
 @Composable
 private fun MealGroupCard(title: String, dishes: List<MealDish>) {
     GlassSurface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedRectangle(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -503,7 +504,7 @@ private fun InteractiveCokQuizDialog(
 
     GlassAlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedRectangle(28.dp),
         title = {
             Text(if (finished) "Результат теста ЦОК" else "${material.subjectName} (${qIndex + 1}/${material.quiz.size})")
         },
@@ -532,7 +533,7 @@ private fun InteractiveCokQuizDialog(
                                 if (qIndex + 1 < material.quiz.size) qIndex++ else finished = true
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedRectangle(14.dp)
                         ) {
                             Text(opt)
                         }

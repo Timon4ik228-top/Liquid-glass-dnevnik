@@ -1,12 +1,13 @@
 package ru.moyashkola.regional.ui.screens
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
 import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -68,7 +69,7 @@ fun PortfolioScreen(
         // Hero Portfolio Banner
         item {
             GlassSurface(
-                shape = RoundedCornerShape(30.dp),
+                shape = RoundedRectangle(30.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Column(
@@ -95,7 +96,7 @@ fun PortfolioScreen(
                             )
                         }
                         GlassSurface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedRectangle(20.dp),
                             color = MaterialTheme.colorScheme.secondary
                         ) {
                             Column(
@@ -120,7 +121,7 @@ fun PortfolioScreen(
                         GlassPrimaryButton(
                             onClick = { showAddDialog = true },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedRectangle(16.dp)
                         ) {
                             Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -128,7 +129,7 @@ fun PortfolioScreen(
                         }
                         GlassTonalButton(
                             onClick = { showQrDialog = true },
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedRectangle(16.dp)
                         ) {
                             Icon(Icons.Rounded.QrCode2, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -136,7 +137,7 @@ fun PortfolioScreen(
                         }
                         GlassTonalButton(
                             onClick = { sharePortfolio() },
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedRectangle(16.dp)
                         ) {
                             Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
                         }
@@ -153,7 +154,7 @@ fun PortfolioScreen(
                         selected = selectedCategory == null,
                         onClick = { selectedCategory = null },
                         label = { Text("Все (${allItems.size})") },
-                        shape = CircleShape
+                        shape = Capsule()
                     )
                 }
                 items(PortfolioCategory.entries) { cat ->
@@ -161,7 +162,7 @@ fun PortfolioScreen(
                         selected = selectedCategory == cat,
                         onClick = { selectedCategory = cat },
                         label = { Text(cat.title) },
-                        shape = CircleShape
+                        shape = Capsule()
                     )
                 }
             }
@@ -169,7 +170,7 @@ fun PortfolioScreen(
 
         items(filtered, key = { it.id }) { item ->
             GlassSurface(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedRectangle(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -183,7 +184,7 @@ fun PortfolioScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         GlassSurface(
-                            shape = CircleShape,
+                            shape = Capsule(),
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
@@ -265,7 +266,7 @@ fun PortfolioScreen(
 
         GlassAlertDialog(
             onDismissRequest = { showAddDialog = false },
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedRectangle(28.dp),
             title = { Text("Новое достижение") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -1,22 +1,17 @@
 package ru.moyashkola.regional.ui.glass
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -25,19 +20,30 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
+import androidx.compose.foundation.shape.RoundedCornerShape
+import ru.moyashkola.regional.ui.glass.kyant.LiquidBottomTab
+import ru.moyashkola.regional.ui.glass.kyant.LiquidBottomTabs
+import ru.moyashkola.regional.ui.glass.kyant.LiquidButton
+import ru.moyashkola.regional.ui.glass.kyant.LiquidSlider
+import ru.moyashkola.regional.ui.glass.kyant.LiquidToggle
 
 /* ------------------------------------------------------------------ */
 /*  Composition locals                                                 */
@@ -74,7 +80,7 @@ fun glassContentPadding(horizontal: Dp = 16.dp, extra: Dp = 12.dp): PaddingValue
 
 @Composable
 fun GlassWallpaper(modifier: Modifier = Modifier) {
-    val dark = isSystemInDarkThemeOrScheme()
+    val dark = isGlassDark()
     val cs = MaterialTheme.colorScheme
     val base = if (dark) listOf(Color(0xFF070B18), Color(0xFF0E1530)) else listOf(Color(0xFFF1F6FF), Color(0xFFE4ECFF))
     val a = if (dark) 0.55f else 0.55f
@@ -118,7 +124,7 @@ fun GlassWallpaper(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun isSystemInDarkThemeOrScheme(): Boolean {
+fun isGlassDark(): Boolean {
     // Luminance of the active surface colour tells us which theme mode is applied.
     return MaterialTheme.colorScheme.background.luminanceApprox() < 0.5f
 }
@@ -150,58 +156,54 @@ fun GlassScene(
     }
 }
 
+
 /* ------------------------------------------------------------------ */
-/*  Core glass modifier                                                */
+/*  Kyant0 style tokens (same values as the catalog demos)             */
 /* ------------------------------------------------------------------ */
 
-private fun glassBorder(dark: Boolean) = Brush.linearGradient(
-    colors = if (dark) listOf(Color.White.copy(0.35f), Color.White.copy(0.06f), Color.White.copy(0.16f))
-    else listOf(Color.White.copy(0.95f), Color.White.copy(0.25f), Color.White.copy(0.6f))
-)
+val KyantAccentLight = Color(0xFF0088FF)
+val KyantAccentDark = Color(0xFF0091FF)
 
 @Composable
-fun Modifier.liquidGlass(
-    backdrop: Backdrop,
-    shape: Shape,
-    surface: Color = Color.Unspecified,
-    blurRadius: Dp = 6.dp,
-    useLens: Boolean = true,
-    lensHeight: Dp = 12.dp,
-    lensAmount: Dp = 22.dp
-): Modifier = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-    // No RenderEffect below Android 12: frosted fill over a wallpaper-coloured base.
-    val base = if (isSystemInDarkThemeOrScheme()) Color(0xFF0E1530) else Color(0xFFEAF1FF)
-    this.clip(shape).background(
-        (if (surface == Color.Unspecified) Color.Transparent else surface).compositeOver(base)
-    )
-} else this
-    .drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
-            vibrancy()
-            blur(blurRadius.toPx())
-            if (useLens) {
-                val maxH = size.minDimension * 0.28f
-                val h = lensHeight.toPx().coerceAtMost(maxH)
-                val amt = lensAmount.toPx().coerceAtMost(maxH * 2f)
-                if (h > 1f && amt > 1f) lens(h, amt)
-            }
-        },
-        onDrawSurface = {
-            if (surface != Color.Unspecified) drawRect(surface)
-        }
-    )
-    .clip(shape)
+fun kyantAccent(): Color = if (isGlassDark()) KyantAccentDark else KyantAccentLight
+
+/** DialogContent panel container. */
+@Composable
+fun kyantPanelContainer(): Color =
+    if (isGlassDark()) Color(0xFF121212).copy(0.4f) else Color(0xFFFAFAFA).copy(0.6f)
+
+/** LiquidBottomTabs container. */
+@Composable
+fun kyantBarContainer(): Color =
+    if (isGlassDark()) Color(0xFF121212).copy(0.4f) else Color(0xFFFAFAFA).copy(0.4f)
+
+/** Solid colour a panel looks like — used as the backdrop of controls placed inside panels. */
+@Composable
+fun glassPanelBase(): Color =
+    if (isGlassDark()) Color(0xFF1A2038) else Color(0xFFF4F7FF)
+
+/**
+ * Backdrop for controls (button / toggle / slider).
+ * On the scene directly: the live wallpaper layer. Inside a panel or a dialog window:
+ * a flat canvas backdrop, exactly like the repository's ToggleContent does inside a card.
+ */
+@Composable
+private fun controlBackdrop(): Backdrop {
+    val depth = LocalGlassDepth.current
+    val live = LocalGlassBackdrop.current ?: LocalBarBackdrop.current
+    val base = glassPanelBase()
+    val flat = rememberCanvasBackdrop { drawRect(base) }
+    return if (live != null && depth == 0) live else flat
+}
 
 /* ------------------------------------------------------------------ */
-/*  GlassSurface — drop-in replacement for Material Surface            */
+/*  GlassSurface — panel ("плашка"), drop-in replacement for Surface    */
 /* ------------------------------------------------------------------ */
 
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedRectangle(32.dp),
     color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = contentColorFor(color),
     tonalElevation: Dp = 0.dp,
@@ -210,136 +212,135 @@ fun GlassSurface(
 ) {
     val depth = LocalGlassDepth.current
     val backdrop = LocalGlassBackdrop.current
-    val dark = isSystemInDarkThemeOrScheme()
+    val dark = isGlassDark()
 
     val base: Modifier =
-        if (backdrop != null && depth == 0) {
-            modifier.liquidGlass(backdrop, shape, surface = color)
+        if (backdrop != null && depth == 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Same recipe as the repository's DialogContent panel.
+            modifier
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { shape },
+                    effects = {
+                        colorControls(
+                            brightness = if (dark) 0f else 0.2f,
+                            saturation = 1.5f
+                        )
+                        blur(if (dark) 8f.dp.toPx() else 16f.dp.toPx())
+                        val h = (24f.dp.toPx()).coerceAtMost(size.minDimension * 0.28f)
+                        if (h > 1f) lens(h, h * 2f, depthEffect = true)
+                    },
+                    highlight = { Highlight.Plain },
+                    onDrawSurface = { drawRect(color) }
+                )
+                .clip(shape)
         } else {
-            modifier.clip(shape).background(color)
+            val over = if (dark) Color(0xFF0E1530) else Color(0xFFEAF1FF)
+            val fill = if (depth == 0 && backdrop != null) color.compositeOver(over) else color
+            modifier.clip(shape).background(fill)
         }
 
-    val withBorder = if (depth == 0) base.border(0.75.dp, glassBorder(dark), shape) else base
-    val clickMod = if (onClick != null) {
-        Modifier.clickable(role = Role.Button, onClick = onClick)
-    } else Modifier
+    val clickMod = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
 
     CompositionLocalProvider(
         LocalContentColor provides contentColor,
         LocalGlassDepth provides depth + 1
     ) {
-        Box(withBorder.then(clickMod), propagateMinConstraints = true) { content() }
+        Box(base.then(clickMod), propagateMinConstraints = true) { content() }
     }
 }
 
 /* ------------------------------------------------------------------ */
-/*  Buttons                                                            */
+/*  Buttons — LiquidButton from the repository                          */
 /* ------------------------------------------------------------------ */
 
 @Composable
-private fun GlassButtonImpl(
+private fun KyantButton(
     onClick: () -> Unit,
     modifier: Modifier,
     enabled: Boolean,
-    shape: Shape,
-    container: Color,
-    content: Color,
-    contentPadding: PaddingValues,
-    row: @Composable RowScope.() -> Unit
+    tint: Color,
+    surfaceColor: Color,
+    contentColor: Color,
+    content: @Composable RowScope.() -> Unit
 ) {
-    val backdrop = LocalGlassBackdrop.current ?: LocalBarBackdrop.current
-    val depth = LocalGlassDepth.current
-    val dark = isSystemInDarkThemeOrScheme()
-    val alpha = if (enabled) 1f else 0.45f
-
-    val base = if (backdrop != null && depth == 0) {
-        Modifier.liquidGlass(backdrop, shape, surface = container, blurRadius = 4.dp, lensHeight = 8.dp, lensAmount = 14.dp)
-    } else {
-        Modifier.clip(shape).background(container)
-    }
-
-    CompositionLocalProvider(LocalContentColor provides content) {
-        Row(
-            modifier = modifier
-                .heightIn(min = 44.dp)
-                .then(base)
-                .border(0.75.dp, glassBorder(dark), shape)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ProvideTextStyle(MaterialTheme.typography.labelLarge) {
-                CompositionLocalProvider(LocalContentColor provides content.copy(alpha = content.alpha * alpha)) {
-                    row()
-                }
+    LiquidButton(
+        onClick = { if (enabled) onClick() },
+        backdrop = controlBackdrop(),
+        modifier = modifier.alpha(if (enabled) 1f else 0.45f),
+        tint = tint,
+        surfaceColor = surfaceColor
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 15f.sp)) {
+                content()
             }
         }
     }
 }
 
-private val ButtonPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
-
-/** Accent (primary) glass button — replaces Material [Button]. */
+/** "Tinted Liquid Button" — replaces Material [Button]. */
 @Composable
 fun GlassPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = CircleShape,
+    shape: Shape = Capsule(),
     colors: ButtonColors? = null,
-    contentPadding: PaddingValues = ButtonPadding,
+    contentPadding: PaddingValues = PaddingValues(),
     content: @Composable RowScope.() -> Unit
 ) {
-    val cs = MaterialTheme.colorScheme
-    GlassButtonImpl(
-        onClick, modifier, enabled, shape,
-        container = colors?.containerColor?.takeIf { it != Color.Unspecified }?.copy(alpha = 0.82f) ?: cs.primary.copy(alpha = 0.78f),
-        content = colors?.contentColor?.takeIf { it != Color.Unspecified } ?: cs.onPrimary,
-        contentPadding = contentPadding,
-        row = content
+    val tint = colors?.containerColor?.takeIf { it != Color.Unspecified } ?: kyantAccent()
+    KyantButton(
+        onClick, modifier, enabled,
+        tint = tint,
+        surfaceColor = Color.Unspecified,
+        contentColor = colors?.contentColor?.takeIf { it != Color.Unspecified } ?: Color.White,
+        content = content
     )
 }
 
-/** Neutral / tonal glass button — replaces [FilledTonalButton]. */
+/** "Surface Liquid Button" — replaces [FilledTonalButton]. */
 @Composable
 fun GlassTonalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = CircleShape,
+    shape: Shape = Capsule(),
     colors: ButtonColors? = null,
-    contentPadding: PaddingValues = ButtonPadding,
+    contentPadding: PaddingValues = PaddingValues(),
     content: @Composable RowScope.() -> Unit
 ) {
-    val cs = MaterialTheme.colorScheme
-    GlassButtonImpl(
-        onClick, modifier, enabled, shape,
-        container = colors?.containerColor?.takeIf { it != Color.Unspecified } ?: Color.White.copy(alpha = if (isSystemInDarkThemeOrScheme()) 0.14f else 0.45f),
-        content = colors?.contentColor?.takeIf { it != Color.Unspecified } ?: cs.onSurface,
-        contentPadding = contentPadding,
-        row = content
+    val dark = isGlassDark()
+    KyantButton(
+        onClick, modifier, enabled,
+        tint = Color.Unspecified,
+        surfaceColor = Color.White.copy(0.3f),
+        contentColor = colors?.contentColor?.takeIf { it != Color.Unspecified }
+            ?: if (dark) Color.White else Color.Black,
+        content = content
     )
 }
 
-/** Outlined glass button — replaces [OutlinedButton]. */
+/** "Transparent Liquid Button" — replaces [OutlinedButton]. */
 @Composable
 fun GlassOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = CircleShape,
+    shape: Shape = Capsule(),
     colors: ButtonColors? = null,
-    contentPadding: PaddingValues = ButtonPadding,
+    contentPadding: PaddingValues = PaddingValues(),
     content: @Composable RowScope.() -> Unit
 ) {
-    val cs = MaterialTheme.colorScheme
-    GlassButtonImpl(
-        onClick, modifier, enabled, shape,
-        container = Color.Transparent,
-        content = colors?.contentColor?.takeIf { it != Color.Unspecified } ?: cs.primary,
-        contentPadding = contentPadding,
-        row = content
+    val dark = isGlassDark()
+    KyantButton(
+        onClick, modifier, enabled,
+        tint = Color.Unspecified,
+        surfaceColor = Color.Unspecified,
+        contentColor = colors?.contentColor?.takeIf { it != Color.Unspecified }
+            ?: if (dark) Color.White else Color.Black,
+        content = content
     )
 }
 
@@ -350,22 +351,56 @@ fun GlassIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val backdrop = LocalBarBackdrop.current ?: LocalGlassBackdrop.current
-    val dark = isSystemInDarkThemeOrScheme()
-    val tint = Color.White.copy(alpha = if (dark) 0.10f else 0.35f)
-    val m = if (backdrop != null) {
-        Modifier.liquidGlass(backdrop, CircleShape, surface = tint, blurRadius = 3.dp, lensHeight = 8.dp, lensAmount = 14.dp)
-    } else Modifier.clip(CircleShape).background(tint)
-    Box(
-        modifier
-            .size(44.dp)
-            .then(m)
-            .border(0.75.dp, glassBorder(dark), CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
+    val dark = isGlassDark()
+    LiquidButton(
+        onClick = onClick,
+        backdrop = controlBackdrop(),
+        modifier = modifier.size(48.dp),
+        surfaceColor = Color.White.copy(0.3f)
     ) {
-        Icon(icon, contentDescription, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+        Icon(
+            icon,
+            contentDescription,
+            tint = if (dark) Color.White else Color.Black,
+            modifier = Modifier.requiredSize(22.dp)
+        )
     }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Toggle and slider — LiquidToggle / LiquidSlider                     */
+/* ------------------------------------------------------------------ */
+
+@Composable
+fun GlassSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    LiquidToggle(
+        selected = { checked },
+        onSelect = { onCheckedChange?.invoke(it) },
+        backdrop = controlBackdrop(),
+        modifier = modifier
+    )
+}
+
+@Composable
+fun GlassSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0
+) {
+    LiquidSlider(
+        value = { value },
+        onValueChange = onValueChange,
+        valueRange = valueRange,
+        visibilityThreshold = (valueRange.endInclusive - valueRange.start) / 1000f,
+        backdrop = controlBackdrop(),
+        modifier = modifier
+    )
 }
 
 /* ------------------------------------------------------------------ */
@@ -373,20 +408,32 @@ fun GlassIconButton(
 /* ------------------------------------------------------------------ */
 
 val GlassTopBarHeight = 64.dp
-val GlassBottomBarHeight = 72.dp
+val GlassBottomBarHeight = 84.dp
 
+/** Top bar: same capsule recipe as the repository's LiquidBottomTabs container. */
 @Composable
 fun BoxScope.GlassTopBar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
 ) {
     val backdrop = LocalBarBackdrop.current
-    val dark = isSystemInDarkThemeOrScheme()
-    val shape = RoundedCornerShape(32.dp)
-    val tint = (if (dark) Color(0xFF0E1530) else Color.White).copy(alpha = if (dark) 0.30f else 0.34f)
-    val m = if (backdrop != null) {
-        Modifier.liquidGlass(backdrop, shape, surface = tint, blurRadius = 10.dp, lensHeight = 14.dp, lensAmount = 26.dp)
-    } else Modifier.clip(shape).background(tint)
+    val container = kyantBarContainer()
+    val shape = Capsule()
+    val m = if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                vibrancy()
+                blur(8f.dp.toPx())
+                val h = (24f.dp.toPx()).coerceAtMost(size.minDimension * 0.45f)
+                lens(h, h)
+            },
+            onDrawSurface = { drawRect(container) }
+        )
+    } else {
+        Modifier.clip(shape).background(container.compositeOver(if (isGlassDark()) Color(0xFF0E1530) else Color(0xFFEAF1FF)))
+    }
 
     Row(
         modifier
@@ -396,7 +443,6 @@ fun BoxScope.GlassTopBar(
             .fillMaxWidth()
             .height(GlassTopBarHeight - 12.dp)
             .then(m)
-            .border(0.75.dp, glassBorder(dark), shape)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content
@@ -405,6 +451,7 @@ fun BoxScope.GlassTopBar(
 
 data class GlassTab(val label: String, val icon: ImageVector)
 
+/** Bottom bar: LiquidBottomTabs + LiquidBottomTab from the repository. */
 @Composable
 fun BoxScope.GlassBottomBar(
     tabs: List<GlassTab>,
@@ -412,113 +459,46 @@ fun BoxScope.GlassBottomBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val barBackdrop = LocalBarBackdrop.current
-    val dark = isSystemInDarkThemeOrScheme()
-    val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(36.dp)
-    val tint = (if (dark) Color(0xFF0E1530) else Color.White).copy(alpha = if (dark) 0.34f else 0.40f)
-    val tabsBackdrop: LayerBackdrop = rememberLayerBackdrop()
+    val barBackdrop = LocalBarBackdrop.current ?: controlBackdrop()
+    val contentColor = if (isGlassDark()) Color.White else Color.Black
 
-    BoxWithConstraints(
-        modifier
+    LiquidBottomTabs(
+        selectedTabIndex = { selectedIndex },
+        onTabSelected = onSelect,
+        backdrop = barBackdrop,
+        tabsCount = tabs.size,
+        modifier = modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-            .fillMaxWidth()
-            .height(GlassBottomBarHeight - 16.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        val inner = 4.dp
-        val tabWidth = (maxWidth - inner * 2) / tabs.size
-        val indicatorX by animateDpAsState(
-            targetValue = inner + tabWidth * selectedIndex,
-            animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow),
-            label = "glassTabIndicator"
-        )
-
-        // Bar body
-        Box(
-            Modifier
-                .matchParentSize()
-                .then(
-                    if (barBackdrop != null)
-                        Modifier.liquidGlass(barBackdrop, shape, surface = tint, blurRadius = 12.dp, lensHeight = 16.dp, lensAmount = 30.dp)
-                    else Modifier.clip(shape).background(tint)
+        tabs.forEachIndexed { index, tab ->
+            LiquidBottomTab({ onSelect(index) }) {
+                Icon(
+                    tab.icon,
+                    contentDescription = tab.label,
+                    tint = contentColor,
+                    modifier = Modifier.size(28f.dp)
                 )
-                .border(0.75.dp, glassBorder(dark), shape)
-        )
-
-        // Tabs recorded into their own layer so that the droplet can magnify them.
-        Row(
-            Modifier
-                .matchParentSize()
-                .padding(horizontal = inner)
-                .layerBackdrop(tabsBackdrop),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            tabs.forEachIndexed { index, tab ->
-                val selected = index == selectedIndex
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(28.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Tab
-                        ) { onSelect(index) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    val c = if (selected) cs.primary else cs.onSurfaceVariant
-                    Icon(tab.icon, contentDescription = tab.label, tint = c, modifier = Modifier.size(22.dp))
-                    Text(
-                        tab.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        color = c,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                BasicText(
+                    tab.label,
+                    style = TextStyle(contentColor, 12f.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-        }
-
-        // Liquid droplet over the selected tab
-        val dropShape = RoundedCornerShape(30.dp)
-        val dropTint = cs.primary.copy(alpha = if (dark) 0.22f else 0.14f)
-        val dropModifier = Modifier
-            .offset(x = indicatorX)
-            .width(tabWidth)
-            .fillMaxHeight()
-            .padding(vertical = 3.dp)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Box(
-                dropModifier.drawBackdrop(
-                    backdrop = tabsBackdrop,
-                    shape = { dropShape },
-                    shadow = null,
-                    effects = {
-                        val h = (size.minDimension * 0.32f)
-                        lens(h, h * 1.6f)
-                    },
-                    onDrawSurface = { drawRect(dropTint) }
-                )
-            )
-        } else {
-            Box(dropModifier.clip(dropShape).background(dropTint))
         }
     }
 }
 
 /* ------------------------------------------------------------------ */
-/*  Sheets and dialogs (separate windows → no live backdrop)           */
+/*  Sheets and dialogs (separate windows → flat backdrop for controls)  */
 /* ------------------------------------------------------------------ */
 
 @Composable
 private fun frostedWindowColor(): Color {
-    val dark = isSystemInDarkThemeOrScheme()
+    val dark = isGlassDark()
     return if (dark) Color(0xFF151B30).copy(alpha = 0.94f) else Color(0xFFF4F7FF).copy(alpha = 0.95f)
 }
 
@@ -554,7 +534,7 @@ fun GlassAlertDialog(
     icon: @Composable (() -> Unit)? = null,
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(32.dp)
+    shape: Shape = RoundedRectangle(48.dp)
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -576,10 +556,9 @@ fun GlassAlertDialog(
     )
 }
 
-
 @Composable
 fun glassTextFieldColors(): TextFieldColors {
-    val dark = isSystemInDarkThemeOrScheme()
+    val dark = isGlassDark()
     val cs = MaterialTheme.colorScheme
     val fill = Color.White.copy(alpha = if (dark) 0.08f else 0.40f)
     val line = if (dark) Color.White.copy(alpha = 0.28f) else Color(0xFF1B2A5A).copy(alpha = 0.22f)

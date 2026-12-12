@@ -72,6 +72,7 @@ dependencies {
 
     // Liquid Glass (backdrop blur, lens refraction, highlights) — https://github.com/Kyant0/AndroidLiquidGlass
     implementation("io.github.kyant0:backdrop:2.0.2")
+    implementation("io.github.kyant0:shapes:1.2.1")
 
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")

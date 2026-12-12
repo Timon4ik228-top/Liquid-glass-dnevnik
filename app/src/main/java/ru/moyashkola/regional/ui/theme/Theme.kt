@@ -181,7 +181,9 @@ private val ExpressiveShapes = Shapes(
  */
 private fun ColorScheme.toGlass(dark: Boolean): ColorScheme {
     val ink = if (dark) Color.White else Color(0xFF1B2A5A)
-    fun veil(light: Float, darkA: Float) = Color.White.copy(alpha = if (dark) darkA else light)
+    // Panel colours from the repository's DialogContent: FAFAFA @ 60% (light) / 121212 @ 40% (dark).
+    fun veil(light: Float, darkA: Float) =
+        if (dark) Color(0xFF121212).copy(alpha = darkA) else Color(0xFFFAFAFA).copy(alpha = light)
     return copy(
         background = if (dark) Color(0xFF070B18) else Color(0xFFF1F6FF),
         surface = if (dark) Color(0xFF0B1020) else Color(0xFFF1F6FF),
@@ -191,11 +193,11 @@ private fun ColorScheme.toGlass(dark: Boolean): ColorScheme {
         surfaceVariant = ink.copy(alpha = 0.10f),
         outline = if (dark) Color(0xFF8E98B8) else Color(0xFF6A7596),
         outlineVariant = ink.copy(alpha = 0.18f),
-        surfaceContainerLowest = veil(0.42f, 0.05f),
-        surfaceContainerLow = veil(0.32f, 0.07f),
-        surfaceContainer = veil(0.36f, 0.09f),
-        surfaceContainerHigh = veil(0.40f, 0.12f),
-        surfaceContainerHighest = veil(0.46f, 0.16f),
+        surfaceContainerLowest = veil(0.45f, 0.28f),
+        surfaceContainerLow = veil(0.55f, 0.36f),
+        surfaceContainer = veil(0.60f, 0.40f),
+        surfaceContainerHigh = veil(0.66f, 0.46f),
+        surfaceContainerHighest = veil(0.72f, 0.52f),
         primaryContainer = primary.copy(alpha = if (dark) 0.36f else 0.22f),
         secondaryContainer = secondary.copy(alpha = if (dark) 0.34f else 0.22f),
         tertiaryContainer = tertiary.copy(alpha = if (dark) 0.34f else 0.22f),

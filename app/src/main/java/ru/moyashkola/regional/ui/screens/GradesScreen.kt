@@ -1,5 +1,7 @@
 package ru.moyashkola.regional.ui.screens
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -87,7 +88,7 @@ fun GradesScreen(
                         selected = selectedTab == idx,
                         onClick = { selectedTab = idx },
                         label = { Text(tabs[idx]) },
-                        shape = CircleShape
+                        shape = Capsule()
                     )
                 }
             }
@@ -165,7 +166,7 @@ fun GradesScreen(
                     items(bundle.remarks, key = { it.id }) { rem ->
                         val isPraise = rem.type == RemarkType.PRAISE
                         GlassSurface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedRectangle(22.dp),
                             color = if (isPraise) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                             else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
                         ) {
@@ -208,7 +209,7 @@ fun GradesScreen(
                 if (bundle.attendance.isEmpty()) {
                     item {
                         GlassSurface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedRectangle(22.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -225,7 +226,7 @@ fun GradesScreen(
                 } else {
                     items(bundle.attendance, key = { it.id }) { att ->
                         GlassSurface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedRectangle(20.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -294,7 +295,7 @@ private fun GradeDistributionCard(grades: List<GradeEntry>) {
     val maxCount = counts.maxOf { it.second }.coerceAtLeast(1)
 
     GlassSurface(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedRectangle(26.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -351,9 +352,9 @@ private fun SubjectSummaryCard(
     GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedRectangle(24.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedRectangle(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
@@ -417,7 +418,7 @@ private fun FinalGradesRowCard(
     }
 
     GlassSurface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedRectangle(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -460,7 +461,7 @@ private fun QuarterPill(label: String, grade: Int?, highlight: Boolean = false) 
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedRectangle(10.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
@@ -473,7 +474,7 @@ private fun QuarterPill(label: String, grade: Int?, highlight: Boolean = false) 
 @Composable
 private fun RecentGradeCard(grade: GradeEntry) {
     GlassSurface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedRectangle(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -560,7 +561,7 @@ private fun GradeCalculatorSection(
         }
 
         GlassSurface(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedRectangle(28.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -625,7 +626,7 @@ private fun GradeCalculatorSection(
                 GlassTonalButton(
                     onClick = { simulatedGrades = simulatedGrades + (v to selectedWeight) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedRectangle(18.dp)
                 ) {
                     Text("+$v", fontWeight = FontWeight.ExtraBold)
                 }
@@ -634,7 +635,7 @@ private fun GradeCalculatorSection(
 
         if (simulatedGrades.isNotEmpty()) {
             GlassSurface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedRectangle(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {

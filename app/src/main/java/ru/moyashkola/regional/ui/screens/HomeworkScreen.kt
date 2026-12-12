@@ -1,11 +1,12 @@
 package ru.moyashkola.regional.ui.screens
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -65,7 +66,7 @@ fun HomeworkScreen(
         // Expressive Progress Banner
         item {
             GlassSurface(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedRectangle(28.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Column(
@@ -92,7 +93,7 @@ fun HomeworkScreen(
                             )
                         }
                         GlassSurface(
-                            shape = CircleShape,
+                            shape = Capsule(),
                             color = MaterialTheme.colorScheme.primary
                         ) {
                             Text(
@@ -108,7 +109,7 @@ fun HomeworkScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(10.dp)
-                            .clip(CircleShape),
+                            .clip(Capsule()),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f)
                     )
@@ -132,7 +133,7 @@ fun HomeworkScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedRectangle(20.dp),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
@@ -153,7 +154,7 @@ fun HomeworkScreen(
         if (filtered.isEmpty()) {
             item {
                 GlassSurface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedRectangle(26.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -200,9 +201,9 @@ private fun HomeworkExpressiveCard(
     GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedRectangle(24.dp))
             .clickable(onClick = onToggle),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedRectangle(24.dp),
         color = if (item.isCompleted) MaterialTheme.colorScheme.surfaceContainerLowest
         else MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -229,7 +230,7 @@ private fun HomeworkExpressiveCard(
                         )
                         if (item.isImportant && !item.isCompleted) {
                             GlassSurface(
-                                shape = CircleShape,
+                                shape = Capsule(),
                                 color = MaterialTheme.colorScheme.errorContainer
                             ) {
                                 Text(
@@ -261,7 +262,7 @@ private fun HomeworkExpressiveCard(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     item.attachments.forEach { att ->
                         GlassSurface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedRectangle(14.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
                         ) {
                             Row(

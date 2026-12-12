@@ -1,5 +1,7 @@
 package ru.moyashkola.regional.ui.screens
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
@@ -15,7 +17,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -111,7 +112,7 @@ fun OnboardingScreen(
         var tokenInput by remember { mutableStateOf("") }
         GlassAlertDialog(
             onDismissRequest = { showTokenDialog = false },
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedRectangle(28.dp),
             title = { Text("Вход по токену сессии") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -168,7 +169,7 @@ private fun WelcomeHeroStep(
             item {
                 // Hero Expressive Header Card
                 GlassSurface(
-                    shape = RoundedCornerShape(32.dp),
+                    shape = RoundedRectangle(32.dp),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Column(
@@ -184,7 +185,7 @@ private fun WelcomeHeroStep(
                             Box(
                                 modifier = Modifier
                                     .size(58.dp)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(RoundedRectangle(20.dp))
                                     .background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -197,7 +198,7 @@ private fun WelcomeHeroStep(
                             }
                             Column {
                                 GlassSurface(
-                                    shape = CircleShape,
+                                    shape = Capsule(),
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
                                 ) {
                                     Text(
@@ -236,9 +237,9 @@ private fun WelcomeHeroStep(
                 GlassSurface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedRectangle(24.dp))
                         .clickable(onClick = onPickRegion),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedRectangle(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
                     Row(
@@ -249,7 +250,7 @@ private fun WelcomeHeroStep(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedRectangle(16.dp))
                                 .background(MaterialTheme.colorScheme.secondaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
@@ -296,7 +297,7 @@ private fun WelcomeHeroStep(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(58.dp),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedRectangle(20.dp)
                 ) {
                     Icon(Icons.Rounded.VerifiedUser, contentDescription = null)
                     Spacer(Modifier.width(10.dp))
@@ -313,7 +314,7 @@ private fun WelcomeHeroStep(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedRectangle(18.dp)
                 ) {
                     Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
@@ -324,7 +325,7 @@ private fun WelcomeHeroStep(
             item {
                 // Demo Mode Expressive Card
                 GlassSurface(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedRectangle(28.dp),
                     color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Column(
@@ -340,7 +341,7 @@ private fun WelcomeHeroStep(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedRectangle(14.dp))
                                     .background(MaterialTheme.colorScheme.tertiary),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -375,7 +376,7 @@ private fun WelcomeHeroStep(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(52.dp),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedRectangle(18.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.tertiary,
                                 contentColor = MaterialTheme.colorScheme.onTertiary
@@ -459,14 +460,14 @@ private fun RegionPickerStep(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedRectangle(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
             )
 
             GlassSurface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedRectangle(16.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -500,9 +501,9 @@ private fun RegionPickerStep(
                     GlassSurface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedRectangle(20.dp))
                             .clickable { onPick(region) },
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedRectangle(20.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
@@ -514,7 +515,7 @@ private fun RegionPickerStep(
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
-                                    .clip(RoundedCornerShape(13.dp))
+                                    .clip(RoundedRectangle(13.dp))
                                     .background(
                                         if (isSelected) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -661,7 +662,7 @@ fun GosuslugiWebAuthStep(
                     contentAlignment = Alignment.TopCenter
                 ) {
                     GlassSurface(
-                        shape = CircleShape,
+                        shape = Capsule(),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         tonalElevation = 4.dp
                     ) {

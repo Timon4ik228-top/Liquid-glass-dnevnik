@@ -1,5 +1,7 @@
 package ru.moyashkola.regional.ui.screens
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
 import android.content.Intent
 import android.net.Uri
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -74,7 +75,7 @@ fun DiaryScreen(
         // Week switcher + horizontal calendar strip
         item {
             GlassSurface(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedRectangle(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(
@@ -134,7 +135,7 @@ fun DiaryScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(horizontal = 2.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedRectangle(18.dp))
                                     .background(bg)
                                     .clickable { onSelectDate(day) }
                                     .padding(vertical = 10.dp),
@@ -154,7 +155,7 @@ fun DiaryScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(5.dp)
-                                        .clip(CircleShape)
+                                        .clip(Capsule())
                                         .background(
                                             if (hasLessons) fg.copy(alpha = if (isSelected) 0.9f else 0.45f)
                                             else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
@@ -185,7 +186,7 @@ fun DiaryScreen(
         if (eventsToday.isNotEmpty()) {
             items(eventsToday, key = { it.id }) { ev ->
                 GlassSurface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedRectangle(22.dp),
                     color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Row(
@@ -221,7 +222,7 @@ fun DiaryScreen(
         if (lessonsToday.isEmpty()) {
             item {
                 GlassSurface(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedRectangle(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -285,7 +286,7 @@ fun DiaryScreen(
                     items(upcomingEvents, key = { it.id }) { ev ->
                         GlassSurface(
                             modifier = Modifier.width(260.dp),
-                            shape = RoundedCornerShape(24.dp),
+                            shape = RoundedRectangle(24.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
                             Column(
@@ -293,7 +294,7 @@ fun DiaryScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 GlassSurface(
-                                    shape = CircleShape,
+                                    shape = Capsule(),
                                     color = MaterialTheme.colorScheme.secondaryContainer
                                 ) {
                                     Text(
@@ -365,9 +366,9 @@ private fun LessonExpressiveCard(
     GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedRectangle(26.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedRectangle(26.dp),
         color = containerColor
     ) {
         Column(
@@ -381,7 +382,7 @@ private fun LessonExpressiveCard(
                 // Lesson number & time pill
                 Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedRectangle(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -417,7 +418,7 @@ private fun LessonExpressiveCard(
                         )
                         if (lesson.isReplaced) {
                             GlassSurface(
-                                shape = CircleShape,
+                                shape = Capsule(),
                                 color = MaterialTheme.colorScheme.tertiaryContainer
                             ) {
                                 Text(
@@ -463,7 +464,7 @@ private fun LessonExpressiveCard(
             // Homework preview strip
             lesson.homework?.let { hw ->
                 GlassSurface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedRectangle(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest
                 ) {
                     Row(
@@ -514,7 +515,7 @@ private fun LessonExpressiveCard(
                     }
                     if (lesson.materialsCount > 0) {
                         GlassSurface(
-                            shape = CircleShape,
+                            shape = Capsule(),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                         ) {
                             Text(
@@ -527,7 +528,7 @@ private fun LessonExpressiveCard(
                     }
                     if (hasPersonalNote) {
                         GlassSurface(
-                            shape = CircleShape,
+                            shape = Capsule(),
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Text(
@@ -596,7 +597,7 @@ private fun LessonDetailBottomSheet(
 
             // Topic & attendance
             GlassSurface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedRectangle(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -624,7 +625,7 @@ private fun LessonDetailBottomSheet(
             // Grade comments
             lesson.grades.filter { it.comment.isNotBlank() }.forEach { g ->
                 GlassSurface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedRectangle(18.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -646,7 +647,7 @@ private fun LessonDetailBottomSheet(
             // Homework block
             lesson.homework?.let { hw ->
                 GlassSurface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedRectangle(20.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -684,7 +685,7 @@ private fun LessonDetailBottomSheet(
                         if (hw.attachments.isNotEmpty()) {
                             hw.attachments.forEach { att ->
                                 GlassSurface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedRectangle(12.dp),
                                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
                                 ) {
                                     Row(
@@ -715,7 +716,7 @@ private fun LessonDetailBottomSheet(
                 onValueChange = { noteText = it },
                 label = { Text("Личная заметка к уроку") },
                 placeholder = { Text("Например: взять циркуль, повторить параграф...") },
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedRectangle(18.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -729,7 +730,7 @@ private fun LessonDetailBottomSheet(
                         runCatching { context.startActivity(intent) }
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedRectangle(16.dp)
                 ) {
                     Icon(Icons.Rounded.Forum, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -741,7 +742,7 @@ private fun LessonDetailBottomSheet(
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedRectangle(16.dp)
                 ) {
                     Icon(Icons.Rounded.Save, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))

@@ -1,5 +1,7 @@
 package ru.moyashkola.regional
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,7 +13,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -117,7 +118,7 @@ private fun MainDiaryShell(vm: DiaryViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedRectangle(20.dp))
                         .clickable {
                             if (state.students.size > 1) showChildSwitcher = true
                             else showProfileSheet = true
@@ -127,7 +128,7 @@ private fun MainDiaryShell(vm: DiaryViewModel) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .clip(CircleShape)
+                            .clip(Capsule())
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -173,8 +174,7 @@ private fun MainDiaryShell(vm: DiaryViewModel) {
                 GlassIconButton(
                     icon = Icons.Rounded.Tune,
                     contentDescription = "Настройки",
-                    onClick = { showProfileSheet = true },
-                    modifier = Modifier.size(40.dp)
+                    onClick = { showProfileSheet = true }
                 )
             }
 

@@ -14,7 +14,9 @@
 - **Безопасность и оформление**: Dynamic Color (Material You), светлая/тёмная/системная тема, вход по 4-значному ПИН-коду
 
 ## Liquid Glass
-- Общий слой: `ui/glass/GlassKit.kt` — обои-подложка, `GlassScene`, `GlassSurface` (замена `Surface`), стеклянные кнопки, плавающая верхняя панель и нижние вкладки со «стеклянной каплей».
+- Контролы перенесены 1:1 из репозитория Kyant0 (`ui/glass/kyant/`): `LiquidButton`, `LiquidToggle`, `LiquidSlider`, `LiquidBottomTabs`/`LiquidBottomTab` вместе с `DampedDragAnimation` и `InteractiveHighlight` (Apache-2.0). Изменено только имя пакета и определение тёмной темы (берётся из настроек приложения).
+- Общий слой: `ui/glass/GlassKit.kt` — обои-подложка, `GlassScene`, `GlassSurface` (плашка по рецепту `DialogContent` из репозитория, замена `Surface`), обёртки `GlassPrimaryButton/TonalButton/OutlinedButton` (= LiquidButton с tint / surface / прозрачный), `GlassSwitch`, `GlassSlider`, верхняя капсула и нижние вкладки.
+- Формы — `RoundedRectangle` и `Capsule` из `io.github.kyant0:shapes` (непрерывная кривизна), как в репозитории.
 - Карточки внутри списков преломляют обои, верхняя и нижняя панели преломляют ещё и прокручиваемый контент. Вложенные поверхности рисуются лёгкой матовой заливкой (без лишних проходов).
 - Android 13+ — полный эффект (blur + lens). Android 12 — размытие без линзы. Android 8–11 — матовая заливка.
 - Dynamic Color по-прежнему работает: из системной палитры берутся только акцентные цвета для обоев и тонировки.

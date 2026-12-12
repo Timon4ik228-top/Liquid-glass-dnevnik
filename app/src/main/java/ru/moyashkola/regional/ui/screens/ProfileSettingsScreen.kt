@@ -1,5 +1,7 @@
 package ru.moyashkola.regional.ui.screens
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,7 +63,7 @@ fun ProfileSettingsSheet(
             // Account & Region Card
             item {
                 GlassSurface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedRectangle(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -96,7 +98,7 @@ fun ProfileSettingsSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedRectangle(14.dp))
                                 .clickable { showRegionDialog = true }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -120,7 +122,7 @@ fun ProfileSettingsSheet(
                                     onOpenWebPortal(region.portalUrl)
                                 },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedRectangle(14.dp)
                             ) {
                                 Icon(Icons.Rounded.Language, null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -133,7 +135,7 @@ fun ProfileSettingsSheet(
                                         onDismiss()
                                     },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedRectangle(14.dp)
                                 ) {
                                     Icon(Icons.Rounded.Science, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
@@ -149,7 +151,7 @@ fun ProfileSettingsSheet(
             item {
                 ExpressiveSectionHeader(title = "Оформление Material 3 Expressive")
                 GlassSurface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedRectangle(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -187,7 +189,7 @@ fun ProfileSettingsSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Switch(
+                            GlassSwitch(
                                 checked = settings.dynamicColor,
                                 onCheckedChange = { enabled -> onUpdateSettings { it.copy(dynamicColor = enabled) } }
                             )
@@ -200,7 +202,7 @@ fun ProfileSettingsSheet(
             item {
                 ExpressiveSectionHeader(title = "Безопасность и учёба")
                 GlassSurface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedRectangle(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -221,7 +223,7 @@ fun ProfileSettingsSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Switch(
+                            GlassSwitch(
                                 checked = settings.pinEnabled,
                                 onCheckedChange = { enabled ->
                                     if (enabled) showPinDialog = true
@@ -237,7 +239,7 @@ fun ProfileSettingsSheet(
                                 text = "Порог пятёрки в калькуляторе: ${String.format(Locale.US, "%.2f", settings.targetFiveThreshold)}",
                                 style = MaterialTheme.typography.titleSmall
                             )
-                            Slider(
+                            GlassSlider(
                                 value = settings.targetFiveThreshold.toFloat(),
                                 onValueChange = { v ->
                                     val rounded = (v * 20).toInt() / 20.0
@@ -273,7 +275,7 @@ fun ProfileSettingsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedRectangle(18.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Icon(Icons.Rounded.Logout, null, Modifier.size(18.dp))
@@ -287,7 +289,7 @@ fun ProfileSettingsSheet(
     if (showRegionDialog) {
         GlassAlertDialog(
             onDismissRequest = { showRegionDialog = false },
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedRectangle(28.dp),
             title = { Text("Выберите регион РФ") },
             text = {
                 LazyColumn(
@@ -298,7 +300,7 @@ fun ProfileSettingsSheet(
                         GlassSurface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedRectangle(14.dp))
                                 .clickable {
                                     onSelectRegion(reg)
                                     showRegionDialog = false
@@ -325,7 +327,7 @@ fun ProfileSettingsSheet(
         var pin by remember { mutableStateOf("") }
         GlassAlertDialog(
             onDismissRequest = { showPinDialog = false },
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedRectangle(28.dp),
             title = { Text("Установите ПИН-код (4 цифры)") },
             text = {
                 OutlinedTextField(
@@ -361,6 +363,6 @@ private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        GlassSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

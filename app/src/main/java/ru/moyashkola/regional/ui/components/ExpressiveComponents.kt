@@ -1,5 +1,7 @@
 package ru.moyashkola.regional.ui.components
 
+import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -9,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -47,7 +48,7 @@ fun GradeBadge(
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedRectangle(14.dp))
             .background(bg)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
@@ -124,7 +125,7 @@ fun ExpressiveMetricCard(
 ) {
     GlassSurface(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedRectangle(24.dp),
         color = containerColor
     ) {
         Column(
@@ -134,7 +135,7 @@ fun ExpressiveMetricCard(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedRectangle(12.dp))
                     .background(contentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -172,7 +173,7 @@ fun ModePillBadge(
     val isDemo = mode == AuthMode.DEMO
     GlassSurface(
         modifier = modifier,
-        shape = CircleShape,
+        shape = Capsule(),
         color = if (isDemo) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer
     ) {
         Row(
@@ -235,12 +236,12 @@ fun ChildSwitcherSheet(
                 GlassSurface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(RoundedRectangle(22.dp))
                         .clickable {
                             onSelect(index)
                             onDismiss()
                         },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedRectangle(22.dp),
                     color = bg
                 ) {
                     Row(
@@ -251,7 +252,7 @@ fun ChildSwitcherSheet(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(CircleShape)
+                                .clip(Capsule())
                                 .background(
                                     if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.secondaryContainer
@@ -318,7 +319,7 @@ fun PinLockScreen(
                 Box(
                     modifier = Modifier
                         .size(72.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedRectangle(24.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -347,7 +348,7 @@ fun PinLockScreen(
                         Box(
                             modifier = Modifier
                                 .size(18.dp)
-                                .clip(CircleShape)
+                                .clip(Capsule())
                                 .background(
                                     when {
                                         error -> MaterialTheme.colorScheme.error
@@ -378,7 +379,7 @@ fun PinLockScreen(
                             GlassSurface(
                                 modifier = Modifier
                                     .size(76.dp)
-                                    .clip(CircleShape)
+                                    .clip(Capsule())
                                     .clickable {
                                         error = false
                                         when (key) {
@@ -397,7 +398,7 @@ fun PinLockScreen(
                                             }
                                         }
                                     },
-                                shape = CircleShape,
+                                shape = Capsule(),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -426,7 +427,7 @@ fun PortfolioQrDialog(
 ) {
     GlassAlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(32.dp),
+        shape = RoundedRectangle(32.dp),
         title = {
             Text(
                 text = "QR-код портфолио",
@@ -440,7 +441,7 @@ fun PortfolioQrDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 GlassSurface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedRectangle(24.dp),
                     color = Color.White,
                     tonalElevation = 2.dp
                 ) {
