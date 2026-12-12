@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.data.regions
 
+import ru.moyashkola.regional.data.model.LoginKind
 import ru.moyashkola.regional.data.model.RegionConfig
 
 /**
@@ -12,6 +13,19 @@ object RegionsCatalog {
     const val FEDERAL_MYSCHOOL_URL = "https://myschool.edu.ru/"
 
     val regions: List<RegionConfig> = listOf(
+        // Электронная школа НСО: вход на самом сайте, без Госуслуг-шлюза и REST-синхронизации.
+        RegionConfig(
+            id = "nso_school",
+            code = "54",
+            name = "Новосибирская область — Электронная школа НСО",
+            city = "Новосибирск",
+            portalUrl = "https://school.nso.ru/",
+            authUrl = "https://school.nso.ru/",
+            apiBaseUrl = "https://school.nso.ru",
+            systemName = "Электронная школа НСО",
+            supportsNativeMesApi = false,
+            loginKind = LoginKind.SITE
+        ),
         RegionConfig(
             id = "mosreg",
             code = "50",

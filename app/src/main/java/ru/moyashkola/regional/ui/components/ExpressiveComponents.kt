@@ -48,7 +48,7 @@ fun GradeBadge(
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedRectangle(14.dp))
+            .clip(glassRadius(14))
             .background(bg)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
@@ -125,7 +125,7 @@ fun ExpressiveMetricCard(
 ) {
     GlassSurface(
         modifier = modifier,
-        shape = RoundedRectangle(24.dp),
+        shape = glassRadius(24),
         color = containerColor
     ) {
         Column(
@@ -135,7 +135,7 @@ fun ExpressiveMetricCard(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(RoundedRectangle(12.dp))
+                    .clip(glassRadius(12))
                     .background(contentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -236,12 +236,12 @@ fun ChildSwitcherSheet(
                 GlassSurface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedRectangle(22.dp))
+                        .clip(glassRadius(22))
                         .clickable {
                             onSelect(index)
                             onDismiss()
                         },
-                    shape = RoundedRectangle(22.dp),
+                    shape = glassRadius(22),
                     color = bg
                 ) {
                     Row(
@@ -319,7 +319,7 @@ fun PinLockScreen(
                 Box(
                     modifier = Modifier
                         .size(72.dp)
-                        .clip(RoundedRectangle(24.dp))
+                        .clip(glassRadius(24))
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -427,7 +427,7 @@ fun PortfolioQrDialog(
 ) {
     GlassAlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedRectangle(32.dp),
+        shape = glassRadius(32),
         title = {
             Text(
                 text = "QR-код портфолио",
@@ -441,7 +441,7 @@ fun PortfolioQrDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 GlassSurface(
-                    shape = RoundedRectangle(24.dp),
+                    shape = glassRadius(24),
                     color = Color.White,
                     tonalElevation = 2.dp
                 ) {

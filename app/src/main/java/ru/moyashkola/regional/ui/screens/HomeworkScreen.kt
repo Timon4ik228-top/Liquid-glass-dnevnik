@@ -66,7 +66,7 @@ fun HomeworkScreen(
         // Expressive Progress Banner
         item {
             GlassSurface(
-                shape = RoundedRectangle(28.dp),
+                shape = glassRadius(28),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Column(
@@ -133,7 +133,7 @@ fun HomeworkScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedRectangle(20.dp),
+                shape = glassRadius(20),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
@@ -154,7 +154,7 @@ fun HomeworkScreen(
         if (filtered.isEmpty()) {
             item {
                 GlassSurface(
-                    shape = RoundedRectangle(26.dp),
+                    shape = glassRadius(26),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -201,9 +201,9 @@ private fun HomeworkExpressiveCard(
     GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedRectangle(24.dp))
+            .clip(glassRadius(24))
             .clickable(onClick = onToggle),
-        shape = RoundedRectangle(24.dp),
+        shape = glassRadius(24),
         color = if (item.isCompleted) MaterialTheme.colorScheme.surfaceContainerLowest
         else MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -262,7 +262,7 @@ private fun HomeworkExpressiveCard(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     item.attachments.forEach { att ->
                         GlassSurface(
-                            shape = RoundedRectangle(14.dp),
+                            shape = glassRadius(14),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
                         ) {
                             Row(

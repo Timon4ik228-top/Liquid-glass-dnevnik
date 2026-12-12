@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import ru.moyashkola.regional.data.model.LoginKind
 import ru.moyashkola.regional.data.model.RegionConfig
 import ru.moyashkola.regional.data.regions.RegionsCatalog
 
@@ -36,7 +37,8 @@ private enum class OnboardingStep {
     WELCOME,
     REGION_PICKER,
     GOSUSLUGI_AUTH,
-    GOSUSLUGI_REGISTER
+    GOSUSLUGI_REGISTER,
+    SITE_AUTH
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,6 +47,7 @@ fun OnboardingScreen(
     selectedRegion: RegionConfig,
     onSelectRegion: (RegionConfig) -> Unit,
     onGosuslugiSuccess: (region: RegionConfig, token: String, cookies: String) -> Unit,
+    onSiteSuccess: (region: RegionConfig, cookies: String) -> Unit,
     onEnterDemo: (RegionConfig) -> Unit
 ) {
     var step by remember { mutableStateOf(OnboardingStep.WELCOME) }
@@ -62,6 +65,7 @@ fun OnboardingScreen(
                     selectedRegion = selectedRegion,
                     onPickRegion = { step = OnboardingStep.REGION_PICKER },
                     onLoginGosuslugi = { step = OnboardingStep.GOSUSLUGI_AUTH },
+                    onLoginSite = { step = OnboardingStep.SITE_AUTH },
                     onRegisterGosuslugi = { step = OnboardingStep.GOSUSLUGI_REGISTER },
                     onManualToken = { showTokenDialog = true },
                     onEnterDemo = { onEnterDemo(selectedRegion) }
@@ -92,6 +96,19 @@ fun OnboardingScreen(
                 )
             }
 
+            OnboardingStep.SITE_AUTH -> {
+                GosuslugiWebAuthStep(
+                    title = "Вход на сайте",
+                    subtitle = selectedRegion.portalUrl.removePrefix("https://").trimEnd('/'),
+                    startUrl = selectedRegion.portalUrl,
+                    portalHost = selectedRegion.portalUrl,
+                    autoDetectToken = false,
+                    doneLabel = "Я вошёл(а)",
+                    onBack = { step = OnboardingStep.WELCOME },
+                    onComplete = { _, cookies -> onSiteSuccess(selectedRegion, cookies) }
+                )
+            }
+
             OnboardingStep.GOSUSLUGI_REGISTER -> {
                 GosuslugiWebAuthStep(
                     title = "Регистрация на Госуслугах",
@@ -112,7 +129,7 @@ fun OnboardingScreen(
         var tokenInput by remember { mutableStateOf("") }
         GlassAlertDialog(
             onDismissRequest = { showTokenDialog = false },
-            shape = RoundedRectangle(28.dp),
+            shape = glassRadius(28),
             title = { Text("Вход по токену сессии") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,6 +170,7 @@ private fun WelcomeHeroStep(
     selectedRegion: RegionConfig,
     onPickRegion: () -> Unit,
     onLoginGosuslugi: () -> Unit,
+    onLoginSite: () -> Unit,
     onRegisterGosuslugi: () -> Unit,
     onManualToken: () -> Unit,
     onEnterDemo: () -> Unit
@@ -169,7 +187,7 @@ private fun WelcomeHeroStep(
             item {
                 // Hero Expressive Header Card
                 GlassSurface(
-                    shape = RoundedRectangle(32.dp),
+                    shape = glassRadius(32),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Column(
@@ -185,7 +203,7 @@ private fun WelcomeHeroStep(
                             Box(
                                 modifier = Modifier
                                     .size(58.dp)
-                                    .clip(RoundedRectangle(20.dp))
+                                    .clip(glassRadius(20))
                                     .background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -237,9 +255,9 @@ private fun WelcomeHeroStep(
                 GlassSurface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedRectangle(24.dp))
+                        .clip(glassRadius(24))
                         .clickable(onClick = onPickRegion),
-                    shape = RoundedRectangle(24.dp),
+                    shape = glassRadius(24),
                     color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
                     Row(
@@ -250,7 +268,7 @@ private fun WelcomeHeroStep(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(RoundedRectangle(16.dp))
+                                .clip(glassRadius(16))
                                 .background(MaterialTheme.colorScheme.secondaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
@@ -284,48 +302,69 @@ private fun WelcomeHeroStep(
             }
 
             item {
-                // Gosuslugi Auth Buttons
-                Text(
-                    text = "2. Авторизация через Госуслуги",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(Modifier.height(8.dp))
-
-                GlassPrimaryButton(
-                    onClick = onLoginGosuslugi,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(58.dp),
-                    shape = RoundedRectangle(20.dp)
-                ) {
-                    Icon(Icons.Rounded.VerifiedUser, contentDescription = null)
-                    Spacer(Modifier.width(10.dp))
+                if (selectedRegion.loginKind == LoginKind.SITE) {
+                    // Вход прямо на сайте региональной системы (например school.nso.ru)
+                    val host = selectedRegion.portalUrl.removePrefix("https://").trimEnd('/')
                     Text(
-                        text = "Войти через Госуслуги (ЕСИА)",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        text = "2. Вход на сайте $host",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                }
-
-                Spacer(Modifier.height(10.dp))
-
-                GlassTonalButton(
-                    onClick = onRegisterGosuslugi,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedRectangle(18.dp)
-                ) {
-                    Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Регистрация на Госуслугах")
+                    Spacer(Modifier.height(8.dp))
+                    GlassPrimaryButton(
+                        onClick = onLoginSite,
+                        modifier = Modifier.fillMaxWidth().height(58.dp)
+                    ) {
+                        Icon(Icons.Rounded.Language, contentDescription = null)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "Войти на сайте $host",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    GlassTonalButton(
+                        onClick = onLoginGosuslugi,
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) {
+                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Войти через Госуслуги (ЕСИА)")
+                    }
+                } else {
+                    Text(
+                        text = "2. Авторизация через Госуслуги",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    GlassPrimaryButton(
+                        onClick = onLoginGosuslugi,
+                        modifier = Modifier.fillMaxWidth().height(58.dp)
+                    ) {
+                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "Войти через Госуслуги (ЕСИА)",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    GlassTonalButton(
+                        onClick = onRegisterGosuslugi,
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) {
+                        Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Регистрация на Госуслугах")
+                    }
                 }
             }
 
             item {
                 // Demo Mode Expressive Card
                 GlassSurface(
-                    shape = RoundedRectangle(28.dp),
+                    shape = glassRadius(28),
                     color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Column(
@@ -341,7 +380,7 @@ private fun WelcomeHeroStep(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(RoundedRectangle(14.dp))
+                                    .clip(glassRadius(14))
                                     .background(MaterialTheme.colorScheme.tertiary),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -376,7 +415,7 @@ private fun WelcomeHeroStep(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(52.dp),
-                            shape = RoundedRectangle(18.dp),
+                            shape = glassRadius(18),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.tertiary,
                                 contentColor = MaterialTheme.colorScheme.onTertiary
@@ -460,14 +499,14 @@ private fun RegionPickerStep(
                     }
                 },
                 singleLine = true,
-                shape = RoundedRectangle(20.dp),
+                shape = glassRadius(20),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
             )
 
             GlassSurface(
-                shape = RoundedRectangle(16.dp),
+                shape = glassRadius(16),
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -501,9 +540,9 @@ private fun RegionPickerStep(
                     GlassSurface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedRectangle(20.dp))
+                            .clip(glassRadius(20))
                             .clickable { onPick(region) },
-                        shape = RoundedRectangle(20.dp),
+                        shape = glassRadius(20),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
@@ -515,7 +554,7 @@ private fun RegionPickerStep(
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
-                                    .clip(RoundedRectangle(13.dp))
+                                    .clip(glassRadius(13))
                                     .background(
                                         if (isSelected) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -565,7 +604,9 @@ fun GosuslugiWebAuthStep(
     startUrl: String,
     portalHost: String,
     onBack: () -> Unit,
-    onComplete: (token: String, cookies: String) -> Unit
+    onComplete: (token: String, cookies: String) -> Unit,
+    autoDetectToken: Boolean = true,
+    doneLabel: String = "Готово"
 ) {
     var currentUrl by remember { mutableStateOf(startUrl) }
     var isPageLoading by remember { mutableStateOf(true) }
@@ -603,7 +644,7 @@ fun GosuslugiWebAuthStep(
                         },
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        Text("Готово")
+                        Text(doneLabel)
                     }
                 }
             )
@@ -643,7 +684,7 @@ fun GosuslugiWebAuthStep(
                                         val match = tokenRegex.find(cookieStr)
                                         if (match != null) {
                                             capturedToken = match.groupValues[2]
-                                            onComplete(capturedToken, cookieStr)
+                                            if (autoDetectToken) onComplete(capturedToken, cookieStr)
                                         }
                                     }
                                 }

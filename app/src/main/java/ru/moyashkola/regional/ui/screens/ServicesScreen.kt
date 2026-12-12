@@ -51,7 +51,7 @@ fun ServicesScreen(
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(sections.indices.toList()) { idx ->
-                    FilterChip(
+                    GlassFilterChip(
                         selected = sectionIndex == idx,
                         onClick = { sectionIndex = idx },
                         label = { Text(sections[idx]) },
@@ -72,7 +72,7 @@ fun ServicesScreen(
                 }
                 items(bundle.libraryMaterials, key = { it.id }) { mat ->
                     GlassSurface(
-                        shape = RoundedRectangle(24.dp),
+                        shape = glassRadius(24),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -128,7 +128,7 @@ fun ServicesScreen(
                                 if (mat.quiz.isNotEmpty()) {
                                     GlassTonalButton(
                                         onClick = { activeQuizMaterial = mat },
-                                        shape = RoundedRectangle(14.dp)
+                                        shape = glassRadius(14)
                                     ) {
                                         Icon(Icons.Rounded.Quiz, null, Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
@@ -149,7 +149,7 @@ fun ServicesScreen(
                 // Сферум и объявления
                 item {
                     GlassSurface(
-                        shape = RoundedRectangle(26.dp),
+                        shape = glassRadius(26),
                         color = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -177,7 +177,7 @@ fun ServicesScreen(
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sferum.ru")))
                                     }
                                 },
-                                shape = RoundedRectangle(16.dp)
+                                shape = glassRadius(16)
                             ) {
                                 Text("Открыть")
                             }
@@ -190,9 +190,9 @@ fun ServicesScreen(
                     GlassSurface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedRectangle(24.dp))
+                            .clip(glassRadius(24))
                             .clickable { onMarkAnnouncementRead(ann.id) },
-                        shape = RoundedRectangle(24.dp),
+                        shape = glassRadius(24),
                         color = if (unread) MaterialTheme.colorScheme.surfaceContainerHigh
                         else MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
@@ -236,7 +236,7 @@ fun ServicesScreen(
                 val meal = bundle.mealDay
                 item {
                     GlassSurface(
-                        shape = RoundedRectangle(28.dp),
+                        shape = glassRadius(28),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -286,7 +286,7 @@ fun ServicesScreen(
                 }
                 items(bundle.skudEvents, key = { it.id }) { ev ->
                     GlassSurface(
-                        shape = RoundedRectangle(22.dp),
+                        shape = glassRadius(22),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -333,7 +333,7 @@ fun ServicesScreen(
                 val info = bundle.schoolInfo
                 item {
                     GlassSurface(
-                        shape = RoundedRectangle(26.dp),
+                        shape = glassRadius(26),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -352,7 +352,7 @@ fun ServicesScreen(
                             Spacer(Modifier.height(6.dp))
                             GlassTonalButton(
                                 onClick = { onOpenWebPortal(region.portalUrl) },
-                                shape = RoundedRectangle(16.dp)
+                                shape = glassRadius(16)
                             ) {
                                 Icon(Icons.Rounded.Language, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -365,7 +365,7 @@ fun ServicesScreen(
                 item {
                     ExpressiveSectionHeader(title = "Расписание звонков")
                     GlassSurface(
-                        shape = RoundedRectangle(24.dp),
+                        shape = glassRadius(24),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -387,7 +387,7 @@ fun ServicesScreen(
                 item {
                     ExpressiveSectionHeader(title = "График каникул")
                     GlassSurface(
-                        shape = RoundedRectangle(24.dp),
+                        shape = glassRadius(24),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -413,7 +413,7 @@ fun ServicesScreen(
                 }
                 items(info.teachers, key = { it.name }) { t ->
                     GlassSurface(
-                        shape = RoundedRectangle(20.dp),
+                        shape = glassRadius(20),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -454,7 +454,7 @@ fun ServicesScreen(
 @Composable
 private fun MealGroupCard(title: String, dishes: List<MealDish>) {
     GlassSurface(
-        shape = RoundedRectangle(24.dp),
+        shape = glassRadius(24),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -504,7 +504,7 @@ private fun InteractiveCokQuizDialog(
 
     GlassAlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedRectangle(28.dp),
+        shape = glassRadius(28),
         title = {
             Text(if (finished) "Результат теста ЦОК" else "${material.subjectName} (${qIndex + 1}/${material.quiz.size})")
         },
@@ -533,7 +533,7 @@ private fun InteractiveCokQuizDialog(
                                 if (qIndex + 1 < material.quiz.size) qIndex++ else finished = true
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedRectangle(14.dp)
+                            shape = glassRadius(14)
                         ) {
                             Text(opt)
                         }

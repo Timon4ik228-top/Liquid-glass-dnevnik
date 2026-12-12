@@ -69,7 +69,7 @@ fun PortfolioScreen(
         // Hero Portfolio Banner
         item {
             GlassSurface(
-                shape = RoundedRectangle(30.dp),
+                shape = glassRadius(30),
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Column(
@@ -96,7 +96,7 @@ fun PortfolioScreen(
                             )
                         }
                         GlassSurface(
-                            shape = RoundedRectangle(20.dp),
+                            shape = glassRadius(20),
                             color = MaterialTheme.colorScheme.secondary
                         ) {
                             Column(
@@ -121,7 +121,7 @@ fun PortfolioScreen(
                         GlassPrimaryButton(
                             onClick = { showAddDialog = true },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedRectangle(16.dp)
+                            shape = glassRadius(16)
                         ) {
                             Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -129,7 +129,7 @@ fun PortfolioScreen(
                         }
                         GlassTonalButton(
                             onClick = { showQrDialog = true },
-                            shape = RoundedRectangle(16.dp)
+                            shape = glassRadius(16)
                         ) {
                             Icon(Icons.Rounded.QrCode2, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -137,7 +137,7 @@ fun PortfolioScreen(
                         }
                         GlassTonalButton(
                             onClick = { sharePortfolio() },
-                            shape = RoundedRectangle(16.dp)
+                            shape = glassRadius(16)
                         ) {
                             Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
                         }
@@ -150,7 +150,7 @@ fun PortfolioScreen(
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    FilterChip(
+                    GlassFilterChip(
                         selected = selectedCategory == null,
                         onClick = { selectedCategory = null },
                         label = { Text("Все (${allItems.size})") },
@@ -158,7 +158,7 @@ fun PortfolioScreen(
                     )
                 }
                 items(PortfolioCategory.entries) { cat ->
-                    FilterChip(
+                    GlassFilterChip(
                         selected = selectedCategory == cat,
                         onClick = { selectedCategory = cat },
                         label = { Text(cat.title) },
@@ -170,7 +170,7 @@ fun PortfolioScreen(
 
         items(filtered, key = { it.id }) { item ->
             GlassSurface(
-                shape = RoundedRectangle(24.dp),
+                shape = glassRadius(24),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -266,7 +266,7 @@ fun PortfolioScreen(
 
         GlassAlertDialog(
             onDismissRequest = { showAddDialog = false },
-            shape = RoundedRectangle(28.dp),
+            shape = glassRadius(28),
             title = { Text("Новое достижение") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -296,7 +296,7 @@ fun PortfolioScreen(
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(listOf("Школьный", "Муниципальный", "Региональный", "Всероссийский")) { lvl ->
-                            FilterChip(
+                            GlassFilterChip(
                                 selected = level == lvl,
                                 onClick = { level = lvl },
                                 label = { Text(lvl, style = MaterialTheme.typography.labelSmall) }
@@ -305,7 +305,7 @@ fun PortfolioScreen(
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(PortfolioCategory.entries) { cat ->
-                            FilterChip(
+                            GlassFilterChip(
                                 selected = category == cat,
                                 onClick = { category = cat },
                                 label = { Text(cat.title, style = MaterialTheme.typography.labelSmall) }

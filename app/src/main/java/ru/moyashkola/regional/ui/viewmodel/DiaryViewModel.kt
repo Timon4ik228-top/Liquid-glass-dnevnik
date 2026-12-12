@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ru.moyashkola.regional.data.model.*
 import ru.moyashkola.regional.data.regions.RegionsCatalog
@@ -123,6 +125,30 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         refreshData()
     }
 
+    /** Login done on the region's own website (e.g. school.nso.ru) inside the embedded browser. */
+    fun completeSiteLogin(region: RegionConfig, cookies: String) {
+        val siteSession = UserSession(
+            mode = AuthMode.SITE,
+            regionId = region.id,
+            cookies = cookies,
+            userFullName = "Пользователь ${region.systemName}",
+            userRole = "Вход на сайте",
+            customPortalUrl = region.portalUrl
+        )
+        repo.saveSession(siteSession)
+        _uiState.update {
+            it.copy(
+                session = siteSession,
+                selectedRegion = region,
+                selectedStudentIndex = 0,
+                isLocked = false,
+                // сразу показываем сайт под вошедшим пользователем
+                webPortalUrlToOpen = region.portalUrl
+            )
+        }
+        refreshData()
+    }
+
     fun refreshData() {
         val currentSession = _uiState.value.session
         if (currentSession.mode == AuthMode.NONE) return
@@ -191,10 +217,23 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(readAnnouncementIds = updated) }
     }
 
+    private var saveSettingsJob: Job? = null
+
+    /** UI state updates instantly; disk writes are debounced so dragging a slider does not hammer prefs. */
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val updated = transform(_uiState.value.settings)
-        repo.saveSettings(updated)
         _uiState.update { it.copy(settings = updated) }
+        saveSettingsJob?.cancel()
+        saveSettingsJob = viewModelScope.launch {
+            delay(350)
+            repo.saveSettings(updated)
+        }
+    }
+
+    override fun onCleared() {
+        // flush a pending debounced write
+        repo.saveSettings(_uiState.value.settings)
+        super.onCleared()
     }
 
     fun unlockPin() {
@@ -211,6 +250,10 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
 
     fun logout() {
         repo.clearSession()
+        runCatching {
+            android.webkit.CookieManager.getInstance().removeAllCookies(null)
+            android.webkit.CookieManager.getInstance().flush()
+        }
         _uiState.update {
             it.copy(
                 session = UserSession(),

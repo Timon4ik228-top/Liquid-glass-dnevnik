@@ -26,7 +26,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 + resource shrinking: the debug build runs Compose without optimisation and is
+            // several times slower, so the APK to use day-to-day is the release one.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Signed with the debug key so the APK installs without a keystore.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

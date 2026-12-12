@@ -1,5 +1,11 @@
 package ru.moyashkola.regional
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import ru.moyashkola.regional.ui.screens.CustomizationScreen
+import ru.moyashkola.regional.data.model.AuthMode
 import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.Capsule
 import android.os.Bundle
@@ -7,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -33,7 +40,10 @@ import ru.moyashkola.regional.ui.components.ModePillBadge
 import ru.moyashkola.regional.ui.components.PinLockScreen
 import ru.moyashkola.regional.ui.screens.*
 import ru.moyashkola.regional.ui.theme.MoyaShkolaTheme
+import ru.moyashkola.regional.ui.viewmodel.DiaryUiState
 import ru.moyashkola.regional.ui.viewmodel.DiaryViewModel
+import ru.moyashkola.regional.data.model.GlassQuality
+import ru.moyashkola.regional.data.model.StudentBundle
 
 private enum class MainTab(val label: String, val icon: ImageVector) {
     DIARY("Дневник", Icons.Rounded.CalendarMonth),
@@ -51,42 +61,63 @@ class MainActivity : ComponentActivity() {
             val vm: DiaryViewModel = viewModel()
             val state by vm.uiState.collectAsStateWithLifecycle()
 
+            var showCustomization by rememberSaveable { mutableStateOf(false) }
+            val style = remember(state.settings) { state.settings.toGlassStyle() }
+
             MoyaShkolaTheme(
                 themeMode = state.settings.themeMode,
-                dynamicColor = state.settings.dynamicColor
+                dynamicColor = state.settings.dynamicColor,
+                accentArgb = state.settings.accentArgb
             ) {
-                when {
-                    !state.isAuthenticated -> {
-                        OnboardingScreen(
-                            selectedRegion = state.selectedRegion,
-                            onSelectRegion = vm::selectRegion,
-                            onGosuslugiSuccess = { region, token, cookies ->
-                                vm.completeGosuslugiLogin(region, token, cookies)
-                            },
-                            onEnterDemo = vm::enterDemoMode
-                        )
-                    }
+                val sysDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalGlassStyle provides style,
+                    LocalDensity provides Density(sysDensity.density, sysDensity.fontScale * state.settings.fontScale)
+                ) {
+                    when {
+                        !state.isAuthenticated -> {
+                            OnboardingScreen(
+                                selectedRegion = state.selectedRegion,
+                                onSelectRegion = vm::selectRegion,
+                                onGosuslugiSuccess = { region, token, cookies ->
+                                    vm.completeGosuslugiLogin(region, token, cookies)
+                                },
+                                onSiteSuccess = { region, cookies -> vm.completeSiteLogin(region, cookies) },
+                                onEnterDemo = vm::enterDemoMode
+                            )
+                        }
 
-                    state.isLocked -> {
-                        PinLockScreen(
-                            expectedPin = state.settings.pinCode,
-                            onUnlocked = vm::unlockPin
-                        )
-                    }
+                        state.isLocked -> {
+                            PinLockScreen(
+                                expectedPin = state.settings.pinCode,
+                                onUnlocked = vm::unlockPin
+                            )
+                        }
 
-                    state.webPortalUrlToOpen != null -> {
-                        GosuslugiWebAuthStep(
-                            title = "Портал «Моя Школа»",
-                            subtitle = state.selectedRegion.name,
-                            startUrl = state.webPortalUrlToOpen!!,
-                            portalHost = state.selectedRegion.portalUrl,
-                            onBack = vm::closeWebPortal,
-                            onComplete = { _, _ -> vm.closeWebPortal() }
-                        )
-                    }
+                        state.webPortalUrlToOpen != null -> {
+                            GosuslugiWebAuthStep(
+                                title = state.selectedRegion.systemName,
+                                subtitle = state.selectedRegion.portalUrl.removePrefix("https://").trimEnd('/'),
+                                startUrl = state.webPortalUrlToOpen!!,
+                                portalHost = state.selectedRegion.portalUrl,
+                                autoDetectToken = state.session.mode != AuthMode.SITE,
+                                onBack = vm::closeWebPortal,
+                                onComplete = { _, _ -> vm.closeWebPortal() }
+                            )
+                        }
 
-                    else -> {
-                        MainDiaryShell(vm = vm)
+                        showCustomization -> {
+                            BackHandler { showCustomization = false }
+                            CustomizationScreen(
+                                settings = state.settings,
+                                onUpdate = vm::updateSettings,
+                                onBack = { showCustomization = false }
+                            )
+                        }
+
+                        else -> {
+                            MainDiaryShell(vm = vm, onOpenCustomization = { showCustomization = true })
+                        }
                     }
                 }
             }
@@ -96,7 +127,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainDiaryShell(vm: DiaryViewModel) {
+private fun MainDiaryShell(vm: DiaryViewModel, onOpenCustomization: () -> Unit) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     var currentTab by remember { mutableStateOf(MainTab.DIARY) }
     var showChildSwitcher by remember { mutableStateOf(false) }
@@ -105,20 +136,21 @@ private fun MainDiaryShell(vm: DiaryViewModel) {
     val bundle = state.currentStudent
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val style = LocalGlassStyle.current
     val insets = GlassInsets(
-        top = statusTop + GlassTopBarHeight,
+        top = statusTop + if (style.showTopBar) GlassTopBarHeight else 0.dp,
         bottom = navBottom + GlassBottomBarHeight
     )
 
     GlassScene(
         overlay = {
-            GlassTopBar {
+            if (style.showTopBar) GlassTopBar {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedRectangle(20.dp))
+                        .clip(glassRadius(20))
                         .clickable {
                             if (state.students.size > 1) showChildSwitcher = true
                             else showProfileSheet = true
@@ -204,48 +236,15 @@ private fun MainDiaryShell(vm: DiaryViewModel) {
                         )
                     }
                 } else {
-                    AnimatedContent(
-                        targetState = currentTab,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "mainTabContent"
-                    ) { tab ->
-                        when (tab) {
-                            MainTab.DIARY -> DiaryScreen(
-                                bundle = bundle,
-                                selectedDate = state.selectedDate,
-                                completedHomeworkIds = state.completedHomeworkIds,
-                                lessonNotes = state.lessonNotes,
-                                onSelectDate = vm::selectDate,
-                                onToggleHomework = vm::toggleHomeworkCompleted,
-                                onSaveLessonNote = vm::saveLessonNote,
-                                onOpenWebPortal = { vm.openWebPortal(state.selectedRegion.portalUrl) }
-                            )
-
-                            MainTab.HOMEWORK -> HomeworkScreen(
-                                bundle = bundle,
-                                completedIds = state.completedHomeworkIds,
-                                onToggleHomework = vm::toggleHomeworkCompleted
-                            )
-
-                            MainTab.GRADES -> GradesScreen(
-                                bundle = bundle,
-                                targetFiveThreshold = state.settings.targetFiveThreshold
-                            )
-
-                            MainTab.PORTFOLIO -> PortfolioScreen(
-                                bundle = bundle,
-                                customAchievements = state.customAchievements,
-                                onAddAchievement = vm::addAchievement
-                            )
-
-                            MainTab.SERVICES -> ServicesScreen(
-                                bundle = bundle,
-                                region = state.selectedRegion,
-                                readAnnouncementIds = state.readAnnouncementIds,
-                                onMarkAnnouncementRead = vm::markAnnouncementRead,
-                                onOpenWebPortal = vm::openWebPortal
-                            )
-                        }
+                    val animateTabs = style.quality == GlassQuality.MAX || style.quality == GlassQuality.BALANCED
+                    if (animateTabs) {
+                        AnimatedContent(
+                            targetState = currentTab,
+                            transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(90)) },
+                            label = "mainTabContent"
+                        ) { tab -> TabBody(tab, vm, state, bundle) }
+                    } else {
+                        TabBody(currentTab, vm, state, bundle)
                     }
                 }
             }
@@ -272,7 +271,52 @@ private fun MainDiaryShell(vm: DiaryViewModel) {
             onOpenWebPortal = vm::openWebPortal,
             onSwitchToDemo = { vm.enterDemoMode(state.selectedRegion) },
             onLogout = vm::logout,
+            onOpenCustomization = {
+                showProfileSheet = false
+                onOpenCustomization()
+            },
             onDismiss = { showProfileSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun TabBody(tab: MainTab, vm: DiaryViewModel, state: DiaryUiState, bundle: StudentBundle) {
+    when (tab) {
+        MainTab.DIARY -> DiaryScreen(
+            bundle = bundle,
+            selectedDate = state.selectedDate,
+            completedHomeworkIds = state.completedHomeworkIds,
+            lessonNotes = state.lessonNotes,
+            onSelectDate = vm::selectDate,
+            onToggleHomework = vm::toggleHomeworkCompleted,
+            onSaveLessonNote = vm::saveLessonNote,
+            onOpenWebPortal = { vm.openWebPortal(state.selectedRegion.portalUrl) }
+        )
+
+        MainTab.HOMEWORK -> HomeworkScreen(
+            bundle = bundle,
+            completedIds = state.completedHomeworkIds,
+            onToggleHomework = vm::toggleHomeworkCompleted
+        )
+
+        MainTab.GRADES -> GradesScreen(
+            bundle = bundle,
+            targetFiveThreshold = state.settings.targetFiveThreshold
+        )
+
+        MainTab.PORTFOLIO -> PortfolioScreen(
+            bundle = bundle,
+            customAchievements = state.customAchievements,
+            onAddAchievement = vm::addAchievement
+        )
+
+        MainTab.SERVICES -> ServicesScreen(
+            bundle = bundle,
+            region = state.selectedRegion,
+            readAnnouncementIds = state.readAnnouncementIds,
+            onMarkAnnouncementRead = vm::markAnnouncementRead,
+            onOpenWebPortal = vm::openWebPortal
         )
     }
 }

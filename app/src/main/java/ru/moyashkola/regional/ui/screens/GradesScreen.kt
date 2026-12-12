@@ -84,7 +84,7 @@ fun GradesScreen(
             val tabs = listOf("По предметам", "Итоговые", "Лента", "Калькулятор", "Пропуски и похвалы")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(tabs.indices.toList()) { idx ->
-                    FilterChip(
+                    GlassFilterChip(
                         selected = selectedTab == idx,
                         onClick = { selectedTab = idx },
                         label = { Text(tabs[idx]) },
@@ -166,7 +166,7 @@ fun GradesScreen(
                     items(bundle.remarks, key = { it.id }) { rem ->
                         val isPraise = rem.type == RemarkType.PRAISE
                         GlassSurface(
-                            shape = RoundedRectangle(22.dp),
+                            shape = glassRadius(22),
                             color = if (isPraise) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                             else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
                         ) {
@@ -209,7 +209,7 @@ fun GradesScreen(
                 if (bundle.attendance.isEmpty()) {
                     item {
                         GlassSurface(
-                            shape = RoundedRectangle(22.dp),
+                            shape = glassRadius(22),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -226,7 +226,7 @@ fun GradesScreen(
                 } else {
                     items(bundle.attendance, key = { it.id }) { att ->
                         GlassSurface(
-                            shape = RoundedRectangle(20.dp),
+                            shape = glassRadius(20),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -295,7 +295,7 @@ private fun GradeDistributionCard(grades: List<GradeEntry>) {
     val maxCount = counts.maxOf { it.second }.coerceAtLeast(1)
 
     GlassSurface(
-        shape = RoundedRectangle(26.dp),
+        shape = glassRadius(26),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -352,9 +352,9 @@ private fun SubjectSummaryCard(
     GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedRectangle(24.dp))
+            .clip(glassRadius(24))
             .clickable(onClick = onClick),
-        shape = RoundedRectangle(24.dp),
+        shape = glassRadius(24),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
@@ -418,7 +418,7 @@ private fun FinalGradesRowCard(
     }
 
     GlassSurface(
-        shape = RoundedRectangle(22.dp),
+        shape = glassRadius(22),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -461,7 +461,7 @@ private fun QuarterPill(label: String, grade: Int?, highlight: Boolean = false) 
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(RoundedRectangle(10.dp))
+                    .clip(glassRadius(10))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
@@ -474,7 +474,7 @@ private fun QuarterPill(label: String, grade: Int?, highlight: Boolean = false) 
 @Composable
 private fun RecentGradeCard(grade: GradeEntry) {
     GlassSurface(
-        shape = RoundedRectangle(22.dp),
+        shape = glassRadius(22),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -552,7 +552,7 @@ private fun GradeCalculatorSection(
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(subjects.indices.toList()) { idx ->
-                FilterChip(
+                GlassFilterChip(
                     selected = idx == selectedSubjIdx,
                     onClick = { selectedSubjIdx = idx },
                     label = { Text(subjects[idx].subjectName) }
@@ -561,7 +561,7 @@ private fun GradeCalculatorSection(
         }
 
         GlassSurface(
-            shape = RoundedRectangle(28.dp),
+            shape = glassRadius(28),
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -608,7 +608,7 @@ private fun GradeCalculatorSection(
             Text("Вес добавляемой оценки:", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..4).forEach { w ->
-                    FilterChip(
+                    GlassFilterChip(
                         selected = selectedWeight == w,
                         onClick = { selectedWeight = w },
                         label = { Text("×$w") }
@@ -626,7 +626,7 @@ private fun GradeCalculatorSection(
                 GlassTonalButton(
                     onClick = { simulatedGrades = simulatedGrades + (v to selectedWeight) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedRectangle(18.dp)
+                    shape = glassRadius(18)
                 ) {
                     Text("+$v", fontWeight = FontWeight.ExtraBold)
                 }
@@ -635,7 +635,7 @@ private fun GradeCalculatorSection(
 
         if (simulatedGrades.isNotEmpty()) {
             GlassSurface(
-                shape = RoundedRectangle(22.dp),
+                shape = glassRadius(22),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {

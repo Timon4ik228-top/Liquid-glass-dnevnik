@@ -13,6 +13,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -174,6 +176,25 @@ private val ExpressiveShapes = Shapes(
 )
 
 
+/** Re-colours the scheme from one user-chosen accent (secondary / tertiary are hue-shifted). */
+private fun ColorScheme.withAccent(argb: Long): ColorScheme {
+    val accent = Color(argb)
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(accent.toArgb(), hsv)
+    fun shifted(delta: Float): Color {
+        val h = ((hsv[0] + delta) % 360f + 360f) % 360f
+        return Color(android.graphics.Color.HSVToColor(floatArrayOf(h, hsv[1], hsv[2])))
+    }
+    fun on(c: Color) = if (c.luminance() > 0.55f) Color(0xFF101828) else Color.White
+    val sec = shifted(35f)
+    val ter = shifted(-35f)
+    return copy(
+        primary = accent, onPrimary = on(accent),
+        secondary = sec, onSecondary = on(sec),
+        tertiary = ter, onTertiary = on(ter)
+    )
+}
+
 /**
  * Turns any base scheme (static or Material You) into a "liquid glass" scheme:
  * containers become translucent tints so the wallpaper and refraction show through,
@@ -232,6 +253,7 @@ object GradeColors {
 fun MoyaShkolaTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = true,
+    accentArgb: Long = 0L,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -241,13 +263,14 @@ fun MoyaShkolaTheme(
     }
 
     val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+    val baseScheme = when {
+        accentArgb == 0L && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         darkTheme -> ExpressiveDarkColors
         else -> ExpressiveLightColors
     }
+    val colorScheme = if (accentArgb != 0L) baseScheme.withAccent(accentArgb) else baseScheme
 
     MaterialTheme(
         colorScheme = colorScheme.toGlass(darkTheme),

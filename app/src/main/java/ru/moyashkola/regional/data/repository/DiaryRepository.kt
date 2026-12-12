@@ -110,8 +110,19 @@ class DiaryRepository(context: Context) {
             return demoBundles to "Демо-режим • ${region.name}"
         }
 
-        // Real Gosuslugi mode: try live API sync with the selected regional portal
-        val sync = apiClient.syncWithRegionalApi(region, session)
+        // Site mode (e.g. school.nso.ru): there is no REST gateway we can read, the site itself
+        // is shown in the embedded browser, so skip the sync and show an explanatory stub.
+        val isSite = session.mode == AuthMode.SITE || !region.supportsNativeMesApi
+        val sync = if (isSite) {
+            ru.moyashkola.regional.data.api.RegionalApiClient.LiveSyncResult(
+                connected = false,
+                statusMessage = "Вход выполнен на сайте ${region.portalUrl.removePrefix("https://").trimEnd('/')}. " +
+                    "Данные открываются во встроенном браузере — нажмите «Открыть портал»."
+            )
+        } else {
+            // Real Gosuslugi mode: try live API sync with the selected regional portal
+            apiClient.syncWithRegionalApi(region, session)
+        }
         if (sync.connected && sync.students.isNotEmpty()) {
             // Merge live student info with full interactive UI shell
             val liveBundles = sync.students.mapIndexed { idx, liveStudent ->
@@ -135,13 +146,13 @@ class DiaryRepository(context: Context) {
             firstName = session.userFullName.split(" ").getOrNull(1)?.ifBlank { "Пользователь" } ?: "Пользователь",
             lastName = session.userFullName.split(" ").firstOrNull()?.ifBlank { "Госуслуги" } ?: "Госуслуги",
             patronymic = session.userFullName.split(" ").getOrNull(2) ?: "",
-            className = "ЕСИА",
+            className = if (isSite) "Сайт" else "ЕСИА",
             schoolName = region.systemName,
             birthDate = "",
             averageGrade = 0.0,
             classRank = 0,
             classSize = 0,
-            avatarInitials = "ГУ",
+            avatarInitials = if (isSite) "ЭШ" else "ГУ",
             accentSeed = 0
         )
         val fallbackLiveBundle = demoBundles.first().copy(
@@ -158,13 +169,13 @@ class DiaryRepository(context: Context) {
             announcements = listOf(
                 SchoolAnnouncement(
                     id = "live_info",
-                    title = "Авторизация через Госуслуги выполнена",
+                    title = if (isSite) "Вход на сайте выполнен" else "Авторизация через Госуслуги выполнена",
                     author = region.systemName,
                     date = "Сейчас",
                     body = sync.statusMessage,
                     isPinned = true,
                     isUnread = false,
-                    channel = "Региональный шлюз"
+                    channel = if (isSite) "Сайт школы" else "Региональный шлюз"
                 )
             )
         )

@@ -5,7 +5,44 @@ import java.time.LocalDate
 enum class AuthMode {
     NONE,
     GOSUSLUGI,
+    /** Вход на сайте региональной системы (например school.nso.ru) во встроенном браузере. */
+    SITE,
     DEMO
+}
+
+/** Как входить в выбранную региональную систему. */
+enum class LoginKind {
+    GOSUSLUGI,
+    SITE
+}
+
+enum class GlassQuality(val label: String, val hint: String) {
+    MAX("Максимум", "Живое стекло везде: размытие, преломление, блики. Для мощных устройств."),
+    BALANCED("Баланс", "Живое стекло в панелях, вкладках, кнопках, переключателях и слайдерах. Карточки — лёгкие."),
+    LITE("Лёгкий", "Размытие только в верхней и нижней панелях. Остальное — матовая заливка."),
+    OFF("Без эффектов", "Максимальная скорость: никаких шейдеров и размытия.")
+}
+
+enum class WallpaperKind(val label: String) {
+    AURORA("Аврора"),
+    GRADIENT("Градиент"),
+    SOLID("Однотонный"),
+    IMAGE("Своё фото")
+}
+
+enum class WallpaperPalette(val label: String, val colors: List<Long>) {
+    ACCENT("Из акцента", emptyList()),
+    OCEAN("Океан", listOf(0xFF2F80FF, 0xFF00C2D1, 0xFF7A5CFF)),
+    SUNSET("Закат", listOf(0xFFFF7A59, 0xFFFFC145, 0xFFFF4D8D)),
+    FOREST("Лес", listOf(0xFF2FBF71, 0xFF9BE15D, 0xFF00A896)),
+    CANDY("Конфета", listOf(0xFFFF6FB5, 0xFFB794F6, 0xFF6EE7F9)),
+    MONO("Графит", listOf(0xFF8E9AAF, 0xFFCBD5E1, 0xFF64748B))
+}
+
+enum class HighlightKind(val label: String) {
+    PLAIN("Ровный"),
+    AMBIENT("Объёмный"),
+    NONE("Без блика")
 }
 
 enum class ThemeMode {
@@ -51,7 +88,8 @@ data class RegionConfig(
     val authUrl: String,
     val apiBaseUrl: String,
     val systemName: String,
-    val supportsNativeMesApi: Boolean = true
+    val supportsNativeMesApi: Boolean = true,
+    val loginKind: LoginKind = LoginKind.GOSUSLUGI
 )
 
 data class UserSession(
@@ -289,7 +327,37 @@ data class AppSettings(
     val notifyGrades: Boolean = true,
     val notifyHomework: Boolean = true,
     val notifySkud: Boolean = true,
-    val notifySchedule: Boolean = true
+    val notifySchedule: Boolean = true,
+
+    // ---- Производительность ----
+    val glassQuality: GlassQuality = GlassQuality.BALANCED,
+    val liveBars: Boolean = true,
+    val haptics: Boolean = true,
+
+    // ---- Акцент и обои ----
+    /** 0 = автоматически (Material You или стандартный). */
+    val accentArgb: Long = 0L,
+    val wallpaperKind: WallpaperKind = WallpaperKind.AURORA,
+    val wallpaperPalette: WallpaperPalette = WallpaperPalette.ACCENT,
+    val wallpaperIntensity: Float = 0.55f,
+    val wallpaperDots: Boolean = true,
+    val wallpaperImagePath: String = "",
+
+    // ---- Стекло ----
+    val glassBlur: Float = 1f,
+    val glassRefraction: Float = 1f,
+    val glassOpacity: Float = 1f,
+    val glassSaturation: Float = 1.5f,
+    val glassHighlight: HighlightKind = HighlightKind.PLAIN,
+    val glassDepth: Boolean = true,
+    val glassChromatic: Boolean = false,
+    val cornerScale: Float = 1f,
+
+    // ---- Интерфейс ----
+    val showTopBar: Boolean = true,
+    val tabLabels: Boolean = true,
+    val barOpacity: Float = 1f,
+    val fontScale: Float = 1f
 )
 
 data class StudentBundle(

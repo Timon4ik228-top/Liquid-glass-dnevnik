@@ -34,6 +34,7 @@ fun ProfileSettingsSheet(
     onOpenWebPortal: (String) -> Unit,
     onSwitchToDemo: () -> Unit,
     onLogout: () -> Unit,
+    onOpenCustomization: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var showRegionDialog by remember { mutableStateOf(false) }
@@ -52,6 +53,15 @@ fun ProfileSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
+                GlassPrimaryButton(
+                    onClick = onOpenCustomization,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Внешний вид, стекло и скорость")
+                }
+                Spacer(Modifier.height(12.dp))
                 Text("Профиль и настройки", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     text = syncStatus.ifBlank { region.systemName },
@@ -63,7 +73,7 @@ fun ProfileSettingsSheet(
             // Account & Region Card
             item {
                 GlassSurface(
-                    shape = RoundedRectangle(24.dp),
+                    shape = glassRadius(24),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -98,7 +108,7 @@ fun ProfileSettingsSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedRectangle(14.dp))
+                                .clip(glassRadius(14))
                                 .clickable { showRegionDialog = true }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -122,7 +132,7 @@ fun ProfileSettingsSheet(
                                     onOpenWebPortal(region.portalUrl)
                                 },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedRectangle(14.dp)
+                                shape = glassRadius(14)
                             ) {
                                 Icon(Icons.Rounded.Language, null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -135,7 +145,7 @@ fun ProfileSettingsSheet(
                                         onDismiss()
                                     },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedRectangle(14.dp)
+                                    shape = glassRadius(14)
                                 ) {
                                     Icon(Icons.Rounded.Science, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
@@ -151,7 +161,7 @@ fun ProfileSettingsSheet(
             item {
                 ExpressiveSectionHeader(title = "Оформление Material 3 Expressive")
                 GlassSurface(
-                    shape = RoundedRectangle(24.dp),
+                    shape = glassRadius(24),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -202,7 +212,7 @@ fun ProfileSettingsSheet(
             item {
                 ExpressiveSectionHeader(title = "Безопасность и учёба")
                 GlassSurface(
-                    shape = RoundedRectangle(24.dp),
+                    shape = glassRadius(24),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -275,7 +285,7 @@ fun ProfileSettingsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    shape = RoundedRectangle(18.dp),
+                    shape = glassRadius(18),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Icon(Icons.Rounded.Logout, null, Modifier.size(18.dp))
@@ -289,7 +299,7 @@ fun ProfileSettingsSheet(
     if (showRegionDialog) {
         GlassAlertDialog(
             onDismissRequest = { showRegionDialog = false },
-            shape = RoundedRectangle(28.dp),
+            shape = glassRadius(28),
             title = { Text("Выберите регион РФ") },
             text = {
                 LazyColumn(
@@ -300,7 +310,7 @@ fun ProfileSettingsSheet(
                         GlassSurface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedRectangle(14.dp))
+                                .clip(glassRadius(14))
                                 .clickable {
                                     onSelectRegion(reg)
                                     showRegionDialog = false
@@ -327,7 +337,7 @@ fun ProfileSettingsSheet(
         var pin by remember { mutableStateOf("") }
         GlassAlertDialog(
             onDismissRequest = { showPinDialog = false },
-            shape = RoundedRectangle(28.dp),
+            shape = glassRadius(28),
             title = { Text("Установите ПИН-код (4 цифры)") },
             text = {
                 OutlinedTextField(
