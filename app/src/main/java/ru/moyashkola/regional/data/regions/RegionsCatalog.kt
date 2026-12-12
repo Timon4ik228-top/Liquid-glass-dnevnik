@@ -157,16 +157,6 @@ object RegionsCatalog {
             systemName = "РГИС Моя школа (Краснодарский край)"
         ),
         RegionConfig(
-            id = "novosibirsk",
-            code = "54",
-            name = "Новосибирская область",
-            city = "Новосибирск",
-            portalUrl = "https://schools54.ru/",
-            authUrl = "https://schools54.ru/",
-            apiBaseUrl = "https://schools54.ru",
-            systemName = "Моя школа (Новосибирская область)"
-        ),
-        RegionConfig(
             id = "samara",
             code = "63",
             name = "Самарская область",

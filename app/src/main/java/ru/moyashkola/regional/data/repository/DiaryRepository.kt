@@ -146,13 +146,15 @@ class DiaryRepository(context: Context) {
             firstName = session.userFullName.split(" ").getOrNull(1)?.ifBlank { "Пользователь" } ?: "Пользователь",
             lastName = session.userFullName.split(" ").firstOrNull()?.ifBlank { "Госуслуги" } ?: "Госуслуги",
             patronymic = session.userFullName.split(" ").getOrNull(2) ?: "",
-            className = if (isSite) "Сайт" else "ЕСИА",
+            className = session.className.ifBlank { if (isSite) "Сайт" else "ЕСИА" },
             schoolName = region.systemName,
             birthDate = "",
             averageGrade = 0.0,
             classRank = 0,
             classSize = 0,
-            avatarInitials = if (isSite) "ЭШ" else "ГУ",
+            avatarInitials = session.userFullName.split(" ").filter { it.isNotBlank() }.take(2)
+                .joinToString("") { it.take(1).uppercase() }
+                .ifBlank { if (isSite) "ЭШ" else "ГУ" },
             accentSeed = 0
         )
         val fallbackLiveBundle = demoBundles.first().copy(

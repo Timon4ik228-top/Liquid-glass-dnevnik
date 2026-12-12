@@ -314,6 +314,19 @@ private val BorderDark = Brush.linearGradient(listOf(Color.White.copy(0.35f), Co
 private val SheenLight = Brush.verticalGradient(listOf(Color.White.copy(0.30f), Color.White.copy(0f)))
 private val SheenDark = Brush.verticalGradient(listOf(Color.White.copy(0.10f), Color.White.copy(0f)))
 
+/** One cached draw pass: fill + top sheen + edge highlight. No shaders, no per-frame allocations. */
+private fun Modifier.flatGlass(shape: Shape, fill: Color, dark: Boolean): Modifier = this.drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val sheen = if (dark) SheenDark else SheenLight
+    val border = if (dark) BorderDark else BorderLight
+    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(0.75.dp.toPx())
+    onDrawBehind {
+        drawOutline(outline, fill)
+        drawOutline(outline, sheen)
+        drawOutline(outline, border, style = stroke)
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /*  GlassSurface — panel ("плашка"), drop-in replacement for Surface    */
 /* ------------------------------------------------------------------ */
@@ -360,10 +373,8 @@ fun GlassSurface(
             .border(0.75.dp, if (dark) BorderDark else BorderLight, shape)
 
         depth == 0 -> modifier
+            .flatGlass(shape, fill, dark)
             .clip(shape)
-            .background(fill)
-            .background(if (dark) SheenDark else SheenLight)
-            .border(0.75.dp, if (dark) BorderDark else BorderLight, shape)
 
         else -> modifier.clip(shape).background(fill)
     }
@@ -662,7 +673,7 @@ private fun barSurfaceModifier(shape: Shape, container: Color, withLens: Boolean
                 effects = {
                     vibrancy()
                     blur(8f.dp.toPx() * style.blur)
-                    if (withLens && style.liveControls) {
+                    if (withLens && style.quality == GlassQuality.MAX) {
                         val h = (24f.dp.toPx() * style.refraction).coerceAtMost(size.minDimension * 0.45f)
                         if (h > 1f) lens(h, h)
                     }

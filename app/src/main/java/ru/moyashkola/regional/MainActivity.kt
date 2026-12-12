@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                                 onGosuslugiSuccess = { region, token, cookies ->
                                     vm.completeGosuslugiLogin(region, token, cookies)
                                 },
-                                onSiteSuccess = { region, cookies -> vm.completeSiteLogin(region, cookies) },
+                                onSiteSuccess = { region, cookies, name, cls -> vm.completeSiteLogin(region, cookies, name, cls) },
                                 onEnterDemo = vm::enterDemoMode
                             )
                         }
@@ -202,7 +202,15 @@ private fun MainDiaryShell(vm: DiaryViewModel, onOpenCustomization: () -> Unit) 
                     mode = state.session.mode,
                     regionCode = state.selectedRegion.code
                 )
-                Spacer(Modifier.width(8.dp))
+                if (state.session.mode == AuthMode.SITE) {
+                    Spacer(Modifier.width(6.dp))
+                    GlassIconButton(
+                        icon = Icons.Rounded.Language,
+                        contentDescription = "Открыть сайт",
+                        onClick = { vm.openWebPortal(state.selectedRegion.portalUrl) }
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
                 GlassIconButton(
                     icon = Icons.Rounded.Tune,
                     contentDescription = "Настройки",
@@ -236,7 +244,7 @@ private fun MainDiaryShell(vm: DiaryViewModel, onOpenCustomization: () -> Unit) 
                         )
                     }
                 } else {
-                    val animateTabs = style.quality == GlassQuality.MAX || style.quality == GlassQuality.BALANCED
+                    val animateTabs = style.quality == GlassQuality.MAX
                     if (animateTabs) {
                         AnimatedContent(
                             targetState = currentTab,

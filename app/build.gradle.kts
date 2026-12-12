@@ -76,6 +76,8 @@ dependencies {
     implementation("androidx.compose.animation:animation")
 
     // Liquid Glass (backdrop blur, lens refraction, highlights) — https://github.com/Kyant0/AndroidLiquidGlass
+    // Installs the Compose baseline profiles shipped inside the libraries -> faster first frames.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("io.github.kyant0:backdrop:2.0.2")
     implementation("io.github.kyant0:shapes:1.2.1")
 

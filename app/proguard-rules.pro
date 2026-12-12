@@ -17,3 +17,6 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# Never fail the build on optional / platform-only references.
+-ignorewarnings

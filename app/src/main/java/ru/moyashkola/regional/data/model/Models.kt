@@ -101,7 +101,8 @@ data class UserSession(
     val userRole: String = "Родитель",
     val snils: String = "",
     val email: String = "",
-    val customPortalUrl: String = ""
+    val customPortalUrl: String = "",
+    val className: String = ""
 )
 
 data class StudentProfile(

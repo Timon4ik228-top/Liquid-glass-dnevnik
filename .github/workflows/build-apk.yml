@@ -25,19 +25,11 @@ jobs:
         with:
           gradle-version: "9.9.3"
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      # Optimised build (R8 + shrunk resources) — this is the fast one, use it day to day.
-      # If R8 ever fails, the debug APK above is still uploaded.
+      # Release only: R8 + shrunk resources, signed with the debug key so it installs directly.
       - name: Build release APK
-        continue-on-error: true
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: MoyaShkolaDnevnik-liquid-glass-apk
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/debug/*.apk
+          name: MoyaShkolaDnevnik-release-apk
+          path: app/build/outputs/apk/release/*.apk

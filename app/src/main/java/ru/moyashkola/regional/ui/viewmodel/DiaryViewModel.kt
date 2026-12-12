@@ -126,14 +126,15 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Login done on the region's own website (e.g. school.nso.ru) inside the embedded browser. */
-    fun completeSiteLogin(region: RegionConfig, cookies: String) {
+    fun completeSiteLogin(region: RegionConfig, cookies: String, fullName: String, className: String) {
         val siteSession = UserSession(
             mode = AuthMode.SITE,
             regionId = region.id,
             cookies = cookies,
-            userFullName = "Пользователь ${region.systemName}",
+            userFullName = fullName.ifBlank { "Пользователь ${region.systemName}" },
             userRole = "Вход на сайте",
-            customPortalUrl = region.portalUrl
+            customPortalUrl = region.portalUrl,
+            className = className
         )
         repo.saveSession(siteSession)
         _uiState.update {
@@ -141,9 +142,7 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                 session = siteSession,
                 selectedRegion = region,
                 selectedStudentIndex = 0,
-                isLocked = false,
-                // сразу показываем сайт под вошедшим пользователем
-                webPortalUrlToOpen = region.portalUrl
+                isLocked = false
             )
         }
         refreshData()
