@@ -16,9 +16,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # Installs the Android SDK command-line tools and accepts licences,
-      # so AGP can download platform 37.2 / build-tools on demand.
-      - uses: android-actions/setup-android@v3
+      # The runner image already ships the Android SDK (ANDROID_HOME).
+      # Accept licences so AGP can download platform 37.2 / build-tools on demand.
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
