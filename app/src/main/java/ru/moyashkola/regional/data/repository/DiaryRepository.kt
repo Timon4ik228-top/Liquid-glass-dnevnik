@@ -124,16 +124,33 @@ class DiaryRepository(context: Context) {
             apiClient.syncWithRegionalApi(region, session)
         }
         if (sync.connected && sync.students.isNotEmpty()) {
-            // Merge live student info with full interactive UI shell
-            val liveBundles = sync.students.mapIndexed { idx, liveStudent ->
-                val template = demoBundles.getOrElse(idx) { demoBundles.first() }
-                template.copy(
+            val base = demoBundles.first()
+            val liveBundles = sync.students.map { liveStudent ->
+                val data = sync.liveData[liveStudent.id] ?: RegionalApiClient.StudentLiveData()
+                // Start from the empty shell (no demo content) and fill it with real data only.
+                base.copy(
                     profile = liveStudent,
-                    lessonsByDate = if (sync.liveLessons.isNotEmpty()) {
-                        mapOf(sync.liveLessons.first().date to sync.liveLessons)
-                    } else emptyMap(),
-                    homeworks = sync.liveHomeworks,
-                    recentGrades = sync.liveGrades
+                    lessonsByDate = data.lessons.groupBy { it.date },
+                    homeworks = data.homeworks,
+                    recentGrades = data.grades,
+                    subjectSummaries = summariesFrom(data.grades),
+                    events = emptyList(),
+                    attendance = emptyList(),
+                    remarks = emptyList(),
+                    portfolio = emptyList(),
+                    skudEvents = emptyList(),
+                    announcements = listOf(
+                        SchoolAnnouncement(
+                            id = "live_info",
+                            title = "Данные загружены",
+                            author = region.systemName,
+                            date = "Сейчас",
+                            body = sync.statusMessage,
+                            isPinned = true,
+                            isUnread = false,
+                            channel = "Региональный шлюз"
+                        )
+                    )
                 )
             }
             return liveBundles to sync.statusMessage
@@ -182,6 +199,27 @@ class DiaryRepository(context: Context) {
             )
         )
         return listOf(fallbackLiveBundle) to sync.statusMessage
+    }
+
+    /** Per-subject averages built from real marks (weighted by mark weight). */
+    private fun summariesFrom(grades: List<GradeEntry>): List<SubjectSummary> {
+        fun avg(list: List<GradeEntry>): Double {
+            val w = list.sumOf { it.weight }
+            return if (w == 0) 0.0 else list.sumOf { it.value * it.weight }.toDouble() / w
+        }
+        return grades.groupBy { it.subjectName }.map { (name, list) ->
+            val sorted = list.sortedBy { it.date }
+            val cutoff = sorted.last().date.minusDays(14)
+            val older = sorted.filter { it.date.isBefore(cutoff) }
+            SubjectSummary(
+                subjectId = sorted.first().subjectId,
+                subjectName = name,
+                teacherName = "",
+                grades = sorted.sortedByDescending { it.date },
+                weightedAverage = avg(sorted),
+                previousAverage = if (older.isEmpty()) avg(sorted) else avg(older)
+            )
+        }.sortedBy { it.subjectName }
     }
 
     companion object {

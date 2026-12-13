@@ -616,7 +616,7 @@ private fun parseSiteProfile(raw: String?): Pair<String, String> = runCatching {
     obj.optString("name") to obj.optString("cls")
 }.getOrDefault("" to "")
 
-private val TokenCookieRegex = Regex("(?:^|;\\s*)(aupd_token|auth_token|access_token|acc_t)=([^;]+)")
+private val TokenCookieRegex = Regex("(?:^|;\\s*)(aupd_token|aupdtoken|auth_token|access_token|acc_t)=([^;]+)")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -647,7 +647,11 @@ fun GosuslugiWebAuthStep(
 
     fun collectCookies(): String {
         val cm = CookieManager.getInstance()
-        return listOf(currentUrl, portalHost, "https://www.gosuslugi.ru/", "https://esia.gosuslugi.ru/")
+        return listOf(
+            currentUrl, portalHost,
+            "https://www.gosuslugi.ru/", "https://esia.gosuslugi.ru/",
+            "https://authedu.mosreg.ru/", "https://myschool.mosreg.ru/"
+        )
             .mapNotNull { cm.getCookie(it)?.takeIf(String::isNotBlank) }
             .distinct()
             .joinToString("; ")
