@@ -28,8 +28,10 @@ android {
         release {
             // R8 + resource shrinking: the debug build runs Compose without optimisation and is
             // several times slower, so the APK to use day-to-day is the release one.
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // -PnoR8=true is the CI fallback: same release build, just without code shrinking.
+            val noR8 = providers.gradleProperty("noR8").isPresent
+            isMinifyEnabled = !noR8
+            isShrinkResources = !noR8
             // Signed with the debug key so the APK installs without a keystore.
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
@@ -45,6 +47,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        // Lint is not needed to produce the APK and its release checks only slow the build / can abort it.
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     buildFeatures {

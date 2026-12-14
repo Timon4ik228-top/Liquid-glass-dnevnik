@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                                 subtitle = state.selectedRegion.portalUrl.removePrefix("https://").trimEnd('/'),
                                 startUrl = state.webPortalUrlToOpen!!,
                                 portalHost = state.selectedRegion.portalUrl,
-                                autoDetectToken = state.session.mode != AuthMode.SITE,
+                                autoDetectToken = false,
                                 onBack = vm::closeWebPortal,
                                 onComplete = { _, _ -> vm.closeWebPortal() }
                             )

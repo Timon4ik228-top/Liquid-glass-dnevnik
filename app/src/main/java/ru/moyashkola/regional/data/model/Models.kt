@@ -94,7 +94,7 @@ data class RegionConfig(
 
 data class UserSession(
     val mode: AuthMode = AuthMode.NONE,
-    val regionId: String = "mosreg",
+    val regionId: String = "gosuslugi_myschool",
     val accessToken: String = "",
     val cookies: String = "",
     val userFullName: String = "",

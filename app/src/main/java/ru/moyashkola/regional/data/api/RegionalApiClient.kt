@@ -5,41 +5,42 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import ru.moyashkola.regional.data.model.GradeEntry
 import ru.moyashkola.regional.data.model.HomeworkItem
 import ru.moyashkola.regional.data.model.LessonItem
 import ru.moyashkola.regional.data.model.RegionConfig
 import ru.moyashkola.regional.data.model.StudentProfile
 import ru.moyashkola.regional.data.model.UserSession
-import java.net.URI
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.IsoFields
 import java.util.concurrent.TimeUnit
 
 /**
- * Клиент мобильного API «Моя Школа» (family/mobile/v1) — тот же, что использует официальное
- * приложение. Схема запросов, заголовки и адреса взяты из открытой библиотеки OctoDiary
- * (https://github.com/OctoDiary, MIT):
+ * Клиент «Госуслуги. Моя школа» (www.gosuslugi.ru/school) — те же запросы, что делает веб-версия
+ * под сессией самого пользователя (cookie после входа через ЕСИА). Только чтение.
  *
- *   1. GET {school}/acl/api/users/profile_info              → id профиля (profile-id)
- *   2. GET {schoolApi}/family/mobile/v1/profile             → ребёнок: id, contingent_guid, класс, школа
- *   3. GET {events}/api/eventcalendar/v1/api/events         → расписание (+ оценки и ДЗ к урокам)
- *   4. GET {schoolApi}/family/mobile/v1/marks               → оценки за период
- *   5. GET {schoolApi}/family/mobile/v1/homeworks/short     → домашние задания
+ *   GET  /api/myschool/v2/auth/student?role=STUDENT   → ученики аккаунта
+ *   GET  /api/myschool/v1/current_year                → текущий учебный год
+ *   POST /api/myschool/v1/datamart                    → [{student_id, interval_id, obj_type}, ...]
+ *        obj_type: student_classes (interval = год), student_lessons / student_homeworks_materials /
+ *        student_marks (interval = «НННГГГГ»: ISO-неделя + год; ДЗ — по неделе срока сдачи)
  *
- * Токен — значение cookie aupd_token, полученное после входа через ЕСИА.
- * Для Московской области адреса известны точно; для остальных регионов выполняется
- * попытка по адресу портала региона, а при неудаче в статусе показывается, какой запрос не прошёл.
+ * Формат запросов подтверждён журналом работающего приложения и открытым клиентом
+ * OpenSchool-Bridge (https://github.com/Xomel45/OpenSchool-Bridge).
  */
 class RegionalApiClient {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .followRedirects(true)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(false)   // редирект на страницу входа = сессия не принята
         .build()
 
     private val gson = Gson()
@@ -59,351 +60,299 @@ class RegionalApiClient {
         val statusMessage: String = ""
     )
 
-    private class Reply(val json: JsonElement?, val error: String)
+    private class Reply(val code: Int, val json: JsonElement?, val error: String)
 
-    private class Hosts(val profileInfo: String, val schoolApi: String, val events: String)
+    /* ---------------------------------------------------------------- */
+    /*  Transport                                                        */
+    /* ---------------------------------------------------------------- */
 
-    private fun hostsFor(region: RegionConfig): List<Hosts> {
-        if (region.id == "mosreg") {
-            return listOf(
-                Hosts(
-                    profileInfo = "https://myschool.mosreg.ru/acl/api/users/profile_info",
-                    schoolApi = "https://api.myschool.mosreg.ru",
-                    events = "https://authedu.mosreg.ru"
-                )
-            )
-        }
-        val base = region.apiBaseUrl.trimEnd('/')
-        val host = runCatching { URI(base).host }.getOrNull().orEmpty()
-        return buildList {
-            add(Hosts("$base/acl/api/users/profile_info", "$base/api", base))
-            if (host.isNotBlank()) add(Hosts("$base/acl/api/users/profile_info", "https://api.$host", base))
-        }
-    }
-
-    private fun tokenOf(session: UserSession): String {
-        if (session.accessToken.isNotBlank()) return session.accessToken
-        return TOKEN_COOKIE.find(session.cookies)?.groupValues?.get(2).orEmpty()
-    }
-
-    private fun get(url: String, session: UserSession, extra: Map<String, String> = emptyMap()): Reply {
-        val parsed = url.toHttpUrlOrNull() ?: return Reply(null, "неверный адрес")
-        val token = tokenOf(session)
+    private fun call(path: String, cookies: String, body: String? = null): Reply {
         val builder = Request.Builder()
-            .url(parsed)
-            .header("Accept", "application/json, text/plain, */*")
-            .header("Accept-Language", "ru-RU,ru;q=0.8,en-US;q=0.5,en;q=0.3")
+            .url(BASE + path)
+            .header("Accept", "application/json")
+            .header("Accept-Language", "ru-RU,ru;q=0.9")
             .header("User-Agent", USER_AGENT)
-            .header("x-mes-subsystem", "familymp")
-            .header("client-type", "diary-mobile")
-        if (token.isNotBlank()) {
-            builder.header("Authorization", "Bearer $token")
-            builder.header("Auth-Token", token)
-        }
-        val cookie = buildString {
-            if (token.isNotBlank()) append("aupdtoken=$token; aupd_token=$token")
-            if (session.cookies.isNotBlank()) {
-                if (isNotEmpty()) append("; ")
-                append(session.cookies)
-            }
-        }
-        if (cookie.isNotBlank()) builder.header("Cookie", cookie)
-        extra.forEach { (k, v) -> builder.header(k, v) }
+            .header("Referer", "$BASE/school/feed")
+            .header("Origin", BASE)
+        if (cookies.isNotBlank()) builder.header("Cookie", cookies)
+        if (body != null) builder.post(body.toRequestBody("application/json".toMediaType()))
 
         return try {
             client.newCall(builder.build()).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) return Reply(null, "HTTP ${resp.code}")
-                val t = body.trimStart()
-                if (t.startsWith("{") || t.startsWith("[")) Reply(gson.fromJson(body, JsonElement::class.java), "")
-                else Reply(null, "ответ не JSON")
+                val text = resp.body?.string().orEmpty()
+                val code = resp.code
+                if (code in 300..399) return Reply(code, null, "HTTP $code — нужен вход")
+                if (code == 401 || code == 403) {
+                    return Reply(code, null, "HTTP $code — сессия не принята (или доступ закрыт для вашей сети/страны)")
+                }
+                if (code !in 200..299) return Reply(code, null, "HTTP $code ${text.take(80)}")
+                val t = text.trimStart()
+                if (t.startsWith("{") || t.startsWith("[")) Reply(code, gson.fromJson(text, JsonElement::class.java), "")
+                else Reply(code, null, "ответ не JSON")
             }
         } catch (e: Exception) {
-            Reply(null, e.javaClass.simpleName)
+            Reply(0, null, e.javaClass.simpleName)
         }
     }
+
+    /** Проверка: принимает ли портал cookies этой сессии. */
+    suspend fun checkSession(cookies: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        if (cookies.isBlank()) return@withContext false to "cookies пустые"
+        val r = call("/api/myschool/v2/auth/student?role=STUDENT", cookies)
+        if (r.json != null && r.json.isJsonArray) true to "" else false to r.error.ifBlank { "пустой ответ" }
+    }
+
+    /* ---------------------------------------------------------------- */
+    /*  Sync                                                             */
+    /* ---------------------------------------------------------------- */
 
     suspend fun syncWithRegionalApi(
         region: RegionConfig,
         session: UserSession
     ): LiveSyncResult = withContext(Dispatchers.IO) {
+        val cookies = session.cookies
         val notes = mutableListOf<String>()
-        val token = tokenOf(session)
-        if (token.isBlank()) notes += "токен aupd_token не найден в cookies входа"
 
-        var chosen: Hosts? = null
-        var profileId = ""
-        var family: JsonObject? = null
-
-        for (hosts in hostsFor(region)) {
-            // 1) profile-id
-            val info = get(hosts.profileInfo, session, mapOf("partner-source-id" to "MOBILE"))
-            var pid = ""
-            val infoJson = info.json
-            if (infoJson != null && infoJson.isJsonArray) {
-                val arr = infoJson.asJsonArray
-                val preferred = arr.firstOrNull {
-                    it.isJsonObject && it.asJsonObject.str("type").lowercase() in setOf("parent", "student")
-                } ?: arr.firstOrNull()
-                pid = preferred?.takeIf { it.isJsonObject }?.asJsonObject?.str("id").orEmpty()
-            } else {
-                notes += "profile_info: ${info.error}"
+        // 1) ученики (ученик — STUDENT; родитель — PARENT)
+        val studentRows = mutableListOf<JsonObject>()
+        for (role in listOf("STUDENT", "PARENT")) {
+            val r = call("/api/myschool/v2/auth/student?role=$role", cookies)
+            val arr = r.json?.takeIf { it.isJsonArray }?.asJsonArray
+            if (arr == null) {
+                if (role == "STUDENT") notes += "список учеников: ${r.error.ifBlank { "пустой ответ" }}"
+                continue
             }
-
-            // 2) family profile
-            val headers = if (pid.isNotBlank()) mapOf("profile-id" to pid) else emptyMap()
-            val prof = get("${hosts.schoolApi}/family/mobile/v1/profile", session, headers)
-            val profJson = prof.json
-            if (profJson != null && profJson.isJsonObject) {
-                chosen = hosts
-                profileId = pid
-                family = profJson.asJsonObject
-                break
-            } else {
-                notes += "family/profile: ${prof.error}"
-            }
+            arr.forEach { if (it.isJsonObject) studentRows += it.asJsonObject }
+            if (studentRows.isNotEmpty()) break
         }
-
-        if (chosen == null || family == null) {
+        if (studentRows.isEmpty()) {
             return@withContext LiveSyncResult(
                 connected = false,
-                statusMessage = "Вход через ЕСИА выполнен, но данные ${region.systemName} не получены " +
-                    "(${notes.distinct().joinToString("; ")}). Откройте портал региона во встроенном браузере."
+                statusMessage = "Вход выполнен, но «Госуслуги. Моя школа» не вернула учеников " +
+                    "(${notes.distinct().joinToString("; ").ifBlank { "у аккаунта нет привязанного ученика" }}). " +
+                    "Войдите заново: меню → Выйти."
             )
         }
 
-        val hostsOk: Hosts = chosen
-        val familyOk: JsonObject = family
-        val mesRole = familyOk.getAsJsonObject("profile")?.str("type").orEmpty().ifBlank { "parent" }
-        val headers: Map<String, String> =
-            if (profileId.isNotBlank()) mapOf("profile-id" to profileId) else emptyMap()
-        val profileObj = familyOk.getAsJsonObject("profile")
-        val userName = listOf("last_name", "first_name", "middle_name")
-            .mapNotNull { profileObj?.str(it)?.takeIf(String::isNotBlank) }
-            .joinToString(" ")
-            .ifBlank { session.userFullName }
+        // 2) учебный год
+        val today = LocalDate.now()
+        val yearReply = call("/api/myschool/v1/current_year", cookies)
+        val year = yearReply.json?.takeIf { it.isJsonObject }?.asJsonObject?.str("current_year")?.toIntOrNull()
+            ?: today.year
 
-        // children (a student account sees itself as the only "child" in some regions)
-        val childArray: JsonArray = familyOk.getAsJsonArray("children") ?: JsonArray()
         val students = mutableListOf<StudentProfile>()
         val liveData = mutableMapOf<String, StudentLiveData>()
 
-        val today = LocalDate.now()
-        childArray.take(5).forEachIndexed { idx, el ->
-            if (!el.isJsonObject) return@forEachIndexed
-            val c = el.asJsonObject
-            val studentId = c.str("id")
-            val guid = c.str("contingent_guid").ifBlank { c.str("contract_id") }
-            val fn = c.str("first_name").ifBlank { "Ученик" }
-            val ln = c.str("last_name")
-            val mn = c.str("middle_name")
+        studentRows.take(5).forEachIndexed { idx, row ->
+            val sid = row.str("student_id")
+            if (sid.isBlank()) return@forEachIndexed
 
-            // 3) schedule + 4) marks + 5) homeworks
-            val lessonsAndEmbedded = fetchEvents(hostsOk.events, guid, mesRole, headers, session, today, notes)
-            val marks = fetchMarks(hostsOk.schoolApi, studentId, headers, session, today, notes)
-            val short = fetchHomeworks(hostsOk.schoolApi, studentId, headers, session, today, notes)
+            val queries = buildQueries(sid, year, today)
+            val items = datamart(queries, cookies, notes)
 
-            val grades = (marks.ifEmpty { lessonsAndEmbedded.grades }).sortedByDescending { it.date }
-            val homeworks = short.ifEmpty { lessonsAndEmbedded.homeworks }
-            val avg = weighted(grades)
+            val classRow = items.firstRowOf("student_classes")
+            val className = (classRow?.str("class_num").orEmpty() + classRow?.str("class_letter").orEmpty())
+                .ifBlank { classRow?.str("short_name").orEmpty() }
+                .ifBlank { "—" }
 
-            val sid = studentId.ifBlank { "live_$idx" }
+            val marks = items.rowsOf("student_marks")
+                .distinctBy { it.str("marks_id").ifBlank { it.toString() } }
+                .mapNotNull { markToGrade(it) }
+                .sortedByDescending { it.date }
+            val marksByLesson = items.rowsOf("student_marks")
+                .groupBy { it.str("lesson_id") }
+                .mapValues { (_, rows) -> rows.mapNotNull { markToGrade(it) } }
+
+            val homeworks = items.rowsOf("student_homeworks_materials")
+                .distinctBy { it.str("homeworks_id") }
+                .mapNotNull { hwToItem(it) }
+                .sortedBy { it.dueDate }
+            val hwByIssueLesson = items.rowsOf("student_homeworks_materials")
+                .distinctBy { it.str("homeworks_id") }
+                .filter { it.str("issue_lesson_id").isNotBlank() }
+                .groupBy { it.str("issue_lesson_id") }
+
+            val lessonRows = items.rowsOf("student_lessons")
+                .distinctBy { it.str("lesson_id") }
+                .sortedBy { it.str("start_datetime") }
+            val lessons = lessonRows
+                .groupBy { parseDate(it.str("start_datetime")) }
+                .flatMap { (date, rows) ->
+                    if (date == null) return@flatMap emptyList<LessonItem>()
+                    rows.mapIndexed { i, r ->
+                        val lid = r.str("lesson_id")
+                        val subjectName = r.str("subject_name").ifBlank { "Урок" }
+                        val subjectId = r.str("subject_id").ifBlank { subjectName }
+                        LessonItem(
+                            id = lid,
+                            number = i + 1,
+                            subjectId = subjectId,
+                            subjectName = subjectName,
+                            teacherName = listOf("lastname", "firstname", "patronymic")
+                                .map { r.str(it) }.filter { it.isNotBlank() }.joinToString(" "),
+                            room = r.str("room").takeIf { it != "-" }.orEmpty(),
+                            startTime = parseTime(r.str("start_datetime")),
+                            endTime = parseTime(r.str("end_datetime")),
+                            date = date,
+                            topic = r.str("theme"),
+                            grades = marksByLesson[lid].orEmpty(),
+                            homework = hwByIssueLesson[lid]?.firstNotNullOfOrNull { hwToItem(it) }
+                        )
+                    }
+                }
+
+            if (lessons.isEmpty()) notes += "уроков в расписании нет (±2 недели)"
+
+            val fn = row.str("student_first_name").titleCase().ifBlank { "Ученик" }
+            val ln = row.str("student_last_name").titleCase()
+            val mn = row.str("student_middle_name").titleCase()
+            val avg = weighted(marks)
+
             students += StudentProfile(
                 id = sid,
                 firstName = fn,
                 lastName = ln,
                 patronymic = mn,
-                className = c.str("class_name").ifBlank { "—" },
-                schoolName = c.getAsJsonObject("school")?.let { it.str("short_name").ifBlank { it.str("name") } }
-                    ?.ifBlank { null } ?: region.systemName,
-                birthDate = c.str("birth_date"),
+                className = className,
+                schoolName = region.systemName,
+                birthDate = row.str("student_birth_date"),
                 averageGrade = avg,
                 classRank = 0,
                 classSize = 0,
                 avatarInitials = "${fn.take(1)}${ln.take(1)}".uppercase().ifBlank { "УЧ" },
                 accentSeed = idx
             )
-            liveData[sid] = StudentLiveData(
-                lessons = lessonsAndEmbedded.lessons,
-                grades = grades,
-                homeworks = homeworks
-            )
+            liveData[sid] = StudentLiveData(lessons = lessons, grades = marks, homeworks = homeworks)
         }
 
         if (students.isEmpty()) {
-            return@withContext LiveSyncResult(
-                connected = false,
-                statusMessage = "Профиль получен, но список учеников пуст (${notes.distinct().joinToString("; ").ifBlank { "нет детей в профиле" }})."
-            )
+            return@withContext LiveSyncResult(connected = false, statusMessage = "Список учеников пуст.")
         }
 
         val lessonsTotal = liveData.values.sumOf { it.lessons.size }
         val gradesTotal = liveData.values.sumOf { it.grades.size }
+        val hwTotal = liveData.values.sumOf { it.homeworks.size }
         val extra = if (notes.isNotEmpty()) " Замечания: ${notes.distinct().joinToString("; ")}." else ""
         LiveSyncResult(
             connected = true,
-            userFullName = userName,
+            userFullName = students.first().let { listOf(it.lastName, it.firstName, it.patronymic).filter(String::isNotBlank).joinToString(" ") },
             students = students,
             liveData = liveData,
-            statusMessage = "Подключено к ${region.systemName}: уроков $lessonsTotal, оценок $gradesTotal.$extra"
+            statusMessage = "Подключено к ${region.systemName}: уроков $lessonsTotal, оценок $gradesTotal, заданий $hwTotal.$extra"
         )
     }
 
     /* ---------------------------------------------------------------- */
-
-    private class EventsResult(
-        val lessons: List<LessonItem>,
-        val grades: List<GradeEntry>,
-        val homeworks: List<HomeworkItem>
-    )
-
-    private fun fetchEvents(
-        host: String, personId: String, role: String, headers: Map<String, String>,
-        session: UserSession, today: LocalDate, notes: MutableList<String>
-    ): EventsResult {
-        if (personId.isBlank()) {
-            notes += "нет person-id ученика"
-            return EventsResult(emptyList(), emptyList(), emptyList())
-        }
-        val begin = today.minusDays(7)
-        val end = today.plusDays(21)
-        val url = "$host/api/eventcalendar/v1/api/events?person_ids=$personId&begin_date=$begin&end_date=$end" +
-            "&expand=marks,homework,absence_reason_id,health_status,nonattendance_reason_id"
-        val reply = get(url, session, headers + ("x-mes-role" to role))
-        val root = reply.json?.takeIf { it.isJsonObject }?.asJsonObject
-        val items = root?.getAsJsonArray("response")
-        if (items == null) {
-            notes += "расписание: ${reply.error.ifBlank { "пустой ответ" }}"
-            return EventsResult(emptyList(), emptyList(), emptyList())
-        }
-
-        val lessons = mutableListOf<LessonItem>()
-        val grades = mutableListOf<GradeEntry>()
-        val homeworks = mutableListOf<HomeworkItem>()
-
-        val byDate = items.mapNotNull { it.takeIf(JsonElement::isJsonObject)?.asJsonObject }
-            .filter { it.str("subject_name").isNotBlank() || it.str("source").uppercase() in setOf("PLAN", "EJ") }
-            .groupBy { parseDate(it.str("start_at")) }
-
-        byDate.forEach { (date, dayItems) ->
-            if (date == null) return@forEach
-            dayItems.sortedBy { it.str("start_at") }.forEachIndexed { idx, e ->
-                val id = e.str("id").ifBlank { "${date}_$idx" }
-                val subjectName = e.str("subject_name").ifBlank { e.str("lesson_name") }.ifBlank { e.str("title") }.ifBlank { "Урок" }
-                val subjectId = e.str("subject_id").ifBlank { subjectName }
-
-                val lessonGrades = (e.getAsJsonArray("marks") ?: JsonArray()).mapNotNull { m ->
-                    if (!m.isJsonObject) null else markToGrade(
-                        m.asJsonObject, "ev_${id}_${m.asJsonObject.str("id")}", subjectId, subjectName, date
-                    )
-                }
-                grades += lessonGrades
-
-                val hwDescriptions = e.getAsJsonObject("homework")?.getAsJsonArray("descriptions")
-                    ?.mapNotNull { d -> d.takeIf { !it.isJsonNull }?.asString?.takeIf(String::isNotBlank) }
-                    .orEmpty()
-                val hw = if (hwDescriptions.isNotEmpty()) HomeworkItem(
-                    id = "hw_ev_$id",
-                    subjectId = subjectId,
-                    subjectName = subjectName,
-                    dueDate = date,
-                    assignedDate = date,
-                    description = hwDescriptions.joinToString("\n")
-                ) else null
-                if (hw != null) homeworks += hw
-
-                lessons += LessonItem(
-                    id = "live_$id",
-                    number = idx + 1,
-                    subjectId = subjectId,
-                    subjectName = subjectName,
-                    teacherName = e.str("author_name"),
-                    room = e.str("room_number").ifBlank { e.str("room_name") }.ifBlank { e.str("place_name") },
-                    startTime = parseTime(e.str("start_at")),
-                    endTime = parseTime(e.str("finish_at")),
-                    date = date,
-                    topic = e.str("lesson_theme"),
-                    grades = lessonGrades,
-                    homework = hw,
-                    isCancelled = e.bool("cancelled"),
-                    isReplaced = e.bool("replaced")
-                )
-            }
-        }
-        if (lessons.isEmpty()) notes += "расписание пусто за ${begin}…${end}"
-        return EventsResult(lessons, grades, homeworks)
-    }
-
-    private fun fetchMarks(
-        schoolApi: String, studentId: String, headers: Map<String, String>,
-        session: UserSession, today: LocalDate, notes: MutableList<String>
-    ): List<GradeEntry> {
-        if (studentId.isBlank()) return emptyList()
-        val url = "$schoolApi/family/mobile/v1/marks?student_id=$studentId&from=${today.minusDays(120)}&to=$today"
-        val reply = get(url, session, headers)
-        val payload = reply.json?.takeIf { it.isJsonObject }?.asJsonObject?.getAsJsonArray("payload")
-        if (payload == null) {
-            notes += "оценки: ${reply.error.ifBlank { "пустой ответ" }}"
-            return emptyList()
-        }
-        return payload.mapNotNull { el ->
-            if (!el.isJsonObject) return@mapNotNull null
-            val o = el.asJsonObject
-            val date = parseDate(o.str("date")) ?: return@mapNotNull null
-            val subjectName = o.str("subject_name").ifBlank { "Предмет" }
-            markToGrade(o, "mk_${o.str("id")}", o.str("subject_id").ifBlank { subjectName }, subjectName, date)
-        }
-    }
-
-    private fun fetchHomeworks(
-        schoolApi: String, studentId: String, headers: Map<String, String>,
-        session: UserSession, today: LocalDate, notes: MutableList<String>
-    ): List<HomeworkItem> {
-        if (studentId.isBlank()) return emptyList()
-        val url = "$schoolApi/family/mobile/v1/homeworks/short?student_id=$studentId" +
-            "&from=${today.minusDays(7)}&to=${today.plusDays(21)}&sort_column=date&sort_direction=asc"
-        val reply = get(url, session, headers)
-        val payload = reply.json?.takeIf { it.isJsonObject }?.asJsonObject?.getAsJsonArray("payload")
-        if (payload == null) {
-            notes += "домашка: ${reply.error.ifBlank { "пустой ответ" }}"
-            return emptyList()
-        }
-        return payload.mapNotNull { el ->
-            if (!el.isJsonObject) return@mapNotNull null
-            val o = el.asJsonObject
-            val due = parseDate(o.str("date")) ?: return@mapNotNull null
-            val subjectName = o.str("subject_name").ifBlank { "Предмет" }
-            HomeworkItem(
-                id = "hw_${o.str("homework_entry_student_id").ifBlank { "${due}_${subjectName.hashCode()}" }}",
-                subjectId = o.str("subject_id").ifBlank { subjectName },
-                subjectName = subjectName,
-                dueDate = due,
-                assignedDate = parseDate(o.str("date_assigned_on")) ?: due,
-                description = o.str("description").ifBlank { "Без описания" },
-                isCompleted = o.bool("is_done")
-            )
-        }
-    }
-
+    /*  datamart                                                         */
     /* ---------------------------------------------------------------- */
 
-    private fun markToGrade(o: JsonObject, id: String, subjectId: String, subjectName: String, date: LocalDate): GradeEntry? {
-        val five = o.getAsJsonArray("values")?.firstOrNull()
-            ?.takeIf { it.isJsonObject }?.asJsonObject
-            ?.getAsJsonObject("grade")?.get("five")
-            ?.takeIf { !it.isJsonNull }?.asDouble?.toInt()
-        val value = five ?: o.str("value").trim().toIntOrNull() ?: return null
+    private class Query(val studentId: String, val intervalId: String, val objType: String)
+
+    private fun weekInterval(date: LocalDate): String {
+        val week = date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+        val year = date.get(IsoFields.WEEK_BASED_YEAR)
+        return "%02d%d".format(week, year)
+    }
+
+    private fun buildQueries(studentId: String, year: Int, today: LocalDate): List<Query> {
+        val monday = today.with(DayOfWeek.MONDAY)
+        val q = LinkedHashSet<Pair<String, String>>()   // (obj_type, interval)
+        q += "student_classes" to year.toString()
+        // расписание: неделя назад … две вперёд
+        for (w in -1..2) q += "student_lessons" to weekInterval(monday.plusWeeks(w.toLong()))
+        // ДЗ: интервал = неделя срока сдачи
+        for (w in -1..3) q += "student_homeworks_materials" to weekInterval(monday.plusWeeks(w.toLong()))
+        // оценки: с 1 сентября учебного года по текущую неделю
+        val schoolYearStart = LocalDate.of(if (today.monthValue >= 9) today.year else today.year - 1, 9, 1)
+        var w = schoolYearStart.with(DayOfWeek.MONDAY)
+        var guard = 0
+        while (!w.isAfter(monday) && guard++ < 45) {
+            q += "student_marks" to weekInterval(w)
+            w = w.plusWeeks(1)
+        }
+        return q.map { (type, interval) -> Query(studentId, interval, type) }
+    }
+
+    private suspend fun datamart(queries: List<Query>, cookies: String, notes: MutableList<String>): List<JsonObject> {
+        val out = mutableListOf<JsonObject>()
+        for (chunk in queries.chunked(8)) {
+            val body = JsonArray().apply {
+                chunk.forEach { qq ->
+                    add(JsonObject().apply {
+                        addProperty("interval_id", qq.intervalId)
+                        addProperty("obj_type", qq.objType)
+                        addProperty("student_id", qq.studentId)
+                    })
+                }
+            }.toString()
+
+            var reply = call("/api/myschool/v1/datamart", cookies, body)
+            // 202 = данные ещё собираются: повторяем запрос, пока не придут строки
+            var tries = 0
+            while (reply.code == 202 && tries < 3 && reply.json.rowsCount() == 0) {
+                delay(1200)
+                reply = call("/api/myschool/v1/datamart", cookies, body)
+                tries++
+            }
+            val arr = reply.json?.takeIf { it.isJsonArray }?.asJsonArray
+            if (arr == null) {
+                notes += "datamart: ${reply.error.ifBlank { "пустой ответ" }}"
+                continue
+            }
+            arr.forEach { if (it.isJsonObject) out += it.asJsonObject }
+        }
+        return out
+    }
+
+    private fun JsonElement?.rowsCount(): Int {
+        val arr = this?.takeIf { it.isJsonArray }?.asJsonArray ?: return 0
+        return arr.sumOf { el ->
+            if (!el.isJsonObject) 0 else (el.asJsonObject.get("data")?.takeIf { it.isJsonArray }?.asJsonArray?.size() ?: 0)
+        }
+    }
+
+    private fun List<JsonObject>.rowsOf(objType: String): List<JsonObject> =
+        filter { it.str("obj_type") == objType }
+            .flatMap { item ->
+                item.get("data")?.takeIf { it.isJsonArray }?.asJsonArray
+                    ?.mapNotNull { it.takeIf(JsonElement::isJsonObject)?.asJsonObject }
+                    .orEmpty()
+            }
+
+    private fun List<JsonObject>.firstRowOf(objType: String): JsonObject? = rowsOf(objType).firstOrNull()
+
+    /* ---------------------------------------------------------------- */
+    /*  Mapping                                                          */
+    /* ---------------------------------------------------------------- */
+
+    private fun markToGrade(o: JsonObject): GradeEntry? {
+        val value = o.str("mark_value1").trim().toIntOrNull() ?: return null
         if (value !in 1..5) return null
+        val date = parseDate(o.str("mark_date")) ?: return null
+        val subjectName = o.str("subject_name").ifBlank { "Предмет" }
         return GradeEntry(
-            id = id,
-            subjectId = subjectId,
+            id = "mk_${o.str("marks_id").ifBlank { "${date}_${subjectName.hashCode()}_$value" }}",
+            subjectId = o.str("subject_id").ifBlank { subjectName },
             subjectName = subjectName,
             value = value.coerceAtLeast(2),
-            weight = o.str("weight").toIntOrNull()?.coerceIn(1, 5) ?: 1,
-            date = parseDate(o.str("point_date")).takeIf { o.bool("is_point") } ?: date,
-            workType = o.str("control_form_name").ifBlank { "Оценка" },
+            weight = o.str("weight").toDoubleOrNull()?.toInt()?.coerceIn(1, 5) ?: 1,
+            date = date,
+            workType = o.str("work_name").ifBlank { o.str("work_type_description") }.ifBlank { "Оценка" },
             comment = o.str("comment"),
-            isPoint = o.bool("is_point")
+            isPoint = false
+        )
+    }
+
+    private fun hwToItem(o: JsonObject): HomeworkItem? {
+        val due = parseDate(o.str("plan_ready_date")) ?: parseDate(o.str("issue_date")) ?: return null
+        val subjectName = o.str("subject_name").ifBlank { "Предмет" }
+        return HomeworkItem(
+            id = "hw_${o.str("homeworks_id").ifBlank { "${due}_${subjectName.hashCode()}" }}",
+            subjectId = o.str("subject_id").ifBlank { subjectName },
+            subjectName = subjectName,
+            dueDate = due,
+            assignedDate = parseDate(o.str("issue_date")) ?: due,
+            description = o.str("description").ifBlank { "Без описания" }
         )
     }
 
@@ -412,25 +361,21 @@ class RegionalApiClient {
         return if (w == 0) 0.0 else grades.sumOf { it.value * it.weight }.toDouble() / w
     }
 
-    private fun parseDate(raw: String): LocalDate? =
-        runCatching { LocalDate.parse(raw.take(10)) }.getOrNull()
+    private fun String.titleCase(): String =
+        lowercase().split("-").joinToString("-") { part -> part.replaceFirstChar { it.uppercase() } }
 
-    private fun parseTime(raw: String): String =
-        TIME.find(raw)?.value.orEmpty()
+    private fun parseDate(raw: String): LocalDate? = runCatching { LocalDate.parse(raw.take(10)) }.getOrNull()
+
+    private fun parseTime(raw: String): String = TIME.find(raw)?.value.orEmpty()
 
     private fun JsonObject.str(key: String): String {
         val el = get(key) ?: return ""
         return if (el.isJsonNull) "" else runCatching { el.asString }.getOrDefault("")
     }
 
-    private fun JsonObject.bool(key: String): Boolean {
-        val el = get(key) ?: return false
-        return !el.isJsonNull && runCatching { el.asBoolean }.getOrDefault(false)
-    }
-
     companion object {
-        private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-        private val TOKEN_COOKIE = Regex("(?:^|;\\s*)(aupd_token|aupdtoken|auth_token|access_token|acc_t)=([^;]+)")
+        private const val BASE = "https://www.gosuslugi.ru"
+        private const val USER_AGENT = "MoyaShkolaDnevnik/2.4 (Android; read-only client)"
         private val TIME = Regex("\\d{2}:\\d{2}")
     }
 }

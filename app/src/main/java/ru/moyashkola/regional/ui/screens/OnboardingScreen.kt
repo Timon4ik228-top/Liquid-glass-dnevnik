@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.screens
 
+import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.Capsule
@@ -616,7 +617,7 @@ private fun parseSiteProfile(raw: String?): Pair<String, String> = runCatching {
     obj.optString("name") to obj.optString("cls")
 }.getOrDefault("" to "")
 
-private val TokenCookieRegex = Regex("(?:^|;\\s*)(aupd_token|aupdtoken|auth_token|access_token|acc_t)=([^;]+)")
+private const val GOSUSLUGI_HOME = "https://www.gosuslugi.ru/"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -634,44 +635,38 @@ fun GosuslugiWebAuthStep(
 ) {
     var currentUrl by remember { mutableStateOf(startUrl) }
     var isPageLoading by remember { mutableStateOf(true) }
-    var statusText by remember {
-        mutableStateOf(if (onSiteComplete != null || !autoDetectToken) "Загрузка сайта…" else "Загрузка шлюза ЕСИА…")
-    }
-    var capturedToken by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    // ЕСИА flow: 0 = signing in, 1 = auth-provider saved the token and the region portal is loading
-    var stage by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val api = remember { ru.moyashkola.regional.data.api.RegionalApiClient() }
     val handler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-    val portalName = remember(portalHost) { android.net.Uri.parse(portalHost).host.orEmpty() }
+    val siteMode = onSiteComplete != null
 
-    fun collectCookies(): String {
-        val cm = CookieManager.getInstance()
-        return listOf(
-            currentUrl, portalHost,
-            "https://www.gosuslugi.ru/", "https://esia.gosuslugi.ru/",
-            "https://authedu.mosreg.ru/", "https://myschool.mosreg.ru/"
-        )
-            .mapNotNull { cm.getCookie(it)?.takeIf(String::isNotBlank) }
-            .distinct()
-            .joinToString("; ")
-    }
+    fun cookiesOf(url: String): String = CookieManager.getInstance().getCookie(url).orEmpty()
 
-    fun finishGosuslugi() {
-        if (finished) return
-        finished = true
-        val cookies = collectCookies()
-        val token = capturedToken.ifBlank { TokenCookieRegex.find(cookies)?.groupValues?.get(2).orEmpty() }
-        onComplete(token, cookies)
-    }
-
-    fun onTokenSaved(view: WebView?) {
-        if (finished || stage != 0) return
-        stage = 1
-        statusText = "Открываю портал региона…"
-        view?.loadUrl(startUrl.takeIf { portalName.isNotBlank() && it.contains(portalName) } ?: portalHost)
-        // Safety net: finish even if the portal never reports a finished page.
-        handler.postDelayed({ if (!finished && stage == 1) finishGosuslugi() }, 8000)
+    /**
+     * «Госуслуги. Моя школа»: вход считается завершённым, когда портал принимает cookies сессии
+     * (запрос списка учеников возвращает 200). Проверяем после каждой страницы gosuslugi.ru
+     * и по кнопке «Готово».
+     */
+    fun tryFinishGosuslugi(manual: Boolean) {
+        if (finished || checking) return
+        checking = true
+        if (manual) message = "Проверяю вход…"
+        val cookies = cookiesOf(GOSUSLUGI_HOME)
+        scope.launch {
+            val (ok, reason) = api.checkSession(cookies)
+            checking = false
+            if (ok) {
+                finished = true
+                message = null
+                onComplete("", cookies)
+            } else if (manual) {
+                message = "Вход ещё не завершён ($reason). Войдите в Госуслуги и нажмите «Готово» снова."
+            }
+        }
     }
 
     DisposableEffect(Unit) { onDispose { handler.removeCallbacksAndMessages(null) } }
@@ -706,19 +701,20 @@ fun GosuslugiWebAuthStep(
                 actions = {
                     GlassTonalButton(
                         onClick = {
-                            if (onSiteComplete != null) {
-                                val cookies = collectCookies()
+                            if (siteMode) {
+                                val cookies = listOf(currentUrl, portalHost).mapNotNull { cookiesOf(it).takeIf(String::isNotBlank) }
+                                    .distinct().joinToString("; ")
                                 val v = webView
                                 if (v != null) {
                                     v.evaluateJavascript(PROFILE_JS) { raw ->
                                         val (name, cls) = parseSiteProfile(raw)
-                                        onSiteComplete(cookies, name, cls)
+                                        onSiteComplete?.invoke(cookies, name, cls)
                                     }
-                                } else onSiteComplete(cookies, "", "")
+                                } else onSiteComplete?.invoke(cookies, "", "")
                             } else if (autoDetectToken) {
-                                finishGosuslugi()
+                                tryFinishGosuslugi(manual = true)
                             } else {
-                                onComplete(capturedToken, collectCookies())
+                                onComplete("", cookiesOf(currentUrl))
                             }
                         },
                         modifier = Modifier.padding(end = 8.dp)
@@ -752,34 +748,28 @@ fun GosuslugiWebAuthStep(
                                 view: WebView?,
                                 request: WebResourceRequest?
                             ): Boolean {
-                                val uri = request?.url ?: return false
-                                val scheme = uri.scheme.orEmpty()
+                                val scheme = request?.url?.scheme.orEmpty()
                                 val web = scheme in setOf("http", "https", "about", "data", "blob", "javascript", "tel", "mailto")
+                                // ЕСИА иногда отдаёт управление мобильному приложению через свою схему — игнорируем,
+                                // вход проверяется по cookies.
                                 if (!web && autoDetectToken) {
-                                    // ЕСИА hands control back to a mobile app through a custom scheme.
-                                    uri.getQueryParameter("access_token")?.let { capturedToken = it }
-                                    uri.getQueryParameter("token")?.let { if (capturedToken.isBlank()) capturedToken = it }
-                                    handler.post { onTokenSaved(view) }
+                                    handler.post { tryFinishGosuslugi(manual = false) }
                                     return true
                                 }
                                 return false
                             }
 
-                            // auth-provider/mobile/{createSession,sign,saveToken} on www.gosuslugi.ru
+                            // www.gosuslugi.ru/auth-provider/mobile/{createSession,sign,saveToken}:
+                            // saveToken — последний шаг входа, после него сессия уже действует.
                             override fun shouldInterceptRequest(
                                 view: WebView?,
                                 request: WebResourceRequest?
                             ): android.webkit.WebResourceResponse? {
                                 val uri = request?.url
-                                if (autoDetectToken && uri != null && uri.host.orEmpty().endsWith("gosuslugi.ru")) {
-                                    val path = uri.path.orEmpty()
-                                    if (path.contains("/auth-provider/mobile/", ignoreCase = true)) {
-                                        when {
-                                            path.contains("saveToken", true) -> handler.post { onTokenSaved(view) }
-                                            path.contains("sign", true) -> handler.post { statusText = "Подписываю сессию…" }
-                                            path.contains("createSession", true) -> handler.post { statusText = "Создаю сессию…" }
-                                        }
-                                    }
+                                if (autoDetectToken && uri != null && uri.host.orEmpty().endsWith("gosuslugi.ru") &&
+                                    uri.path.orEmpty().contains("/auth-provider/mobile/saveToken", ignoreCase = true)
+                                ) {
+                                    handler.postDelayed({ tryFinishGosuslugi(manual = false) }, 600)
                                 }
                                 return null
                             }
@@ -794,15 +784,11 @@ fun GosuslugiWebAuthStep(
                                 isPageLoading = false
                                 if (url == null) return
                                 currentUrl = url
-                                val cookieStr = CookieManager.getInstance().getCookie(url).orEmpty()
-                                TokenCookieRegex.find(cookieStr)?.let { capturedToken = it.groupValues[2] }
                                 if (!autoDetectToken || finished) return
                                 val host = android.net.Uri.parse(url).host.orEmpty()
-                                if (stage == 1 && portalName.isNotBlank() && host.endsWith(portalName.removePrefix("www."))) {
-                                    // Region portal picked the ЕСИА session up — we are signed in.
-                                    handler.postDelayed({ finishGosuslugi() }, 400)
-                                } else if (stage == 0 && capturedToken.isNotBlank()) {
-                                    finishGosuslugi()
+                                // после входа ЕСИА возвращает на www.gosuslugi.ru — проверяем сессию
+                                if (host.endsWith("gosuslugi.ru") && host != "esia.gosuslugi.ru") {
+                                    tryFinishGosuslugi(manual = false)
                                 }
                             }
                         }
@@ -811,30 +797,35 @@ fun GosuslugiWebAuthStep(
                 }
             )
 
-            if (isPageLoading) {
+            val pill = when {
+                message != null -> message
+                isPageLoading -> if (siteMode || !autoDetectToken) "Загрузка сайта…" else "Загрузка Госуслуг…"
+                else -> null
+            }
+            if (pill != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 16.dp),
+                        .padding(top = 16.dp, start = 16.dp, end = 16.dp),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     GlassSurface(
-                        shape = Capsule(),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                        shape = glassRadius(24),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        onClick = if (message != null) ({ message = null }) else null
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.5.dp
-                            )
-                            Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.labelLarge
-                            )
+                            if (message == null || checking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.5.dp
+                                )
+                            }
+                            Text(text = pill, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
