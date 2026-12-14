@@ -25,11 +25,40 @@ jobs:
         with:
           gradle-version: "9.9.3"
 
-      # Release only: R8 + shrunk resources, signed with the debug key so it installs directly.
-      - name: Build release APK
-        run: gradle assembleRelease --no-daemon --stacktrace
+      # Release build with R8 (code + resource shrinking) — the fast one.
+      - name: Build release APK (R8)
+        id: r8
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build-r8.log
+
+      # If R8 trips on something, still produce a release APK, just without shrinking.
+      - name: Build release APK (fallback, no R8)
+        if: steps.r8.outcome == 'failure'
+        run: |
+          set -o pipefail
+          gradle assembleRelease -PnoR8=true --no-daemon --stacktrace 2>&1 | tee build-plain.log
+
+      - name: Error summary
+        if: failure() || steps.r8.outcome == 'failure'
+        run: |
+          {
+            echo '### Ошибки сборки (скопируйте этот блок целиком)'
+            echo '```'
+            grep -hE "^e: |^w: .*error|What went wrong|Execution failed|Missing class|R8:|AAPT|FAILURE:" -A3 build-r8.log build-plain.log 2>/dev/null | head -150
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
+        if: success() || failure()
         with:
           name: MoyaShkolaDnevnik-release-apk
           path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: failure() || steps.r8.outcome == 'failure'
+        with:
+          name: build-logs
+          path: build-*.log
