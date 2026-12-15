@@ -332,7 +332,8 @@ data class AppSettings(
 
     // ---- Производительность ----
     val glassQuality: GlassQuality = GlassQuality.BALANCED,
-    val liveBars: Boolean = true,
+    /** Панели преломляют прокручиваемый список. Дорого: контент записывается в слой каждый кадр. */
+    val refractContent: Boolean = false,
     val haptics: Boolean = true,
 
     // ---- Акцент и обои ----

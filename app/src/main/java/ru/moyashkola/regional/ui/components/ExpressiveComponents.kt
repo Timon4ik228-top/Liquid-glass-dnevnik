@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
 import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
@@ -173,7 +174,7 @@ fun ModePillBadge(
     val isDemo = mode == AuthMode.DEMO
     GlassSurface(
         modifier = modifier,
-        shape = Capsule(),
+        shape = CircleShape,
         color = if (isDemo) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer
     ) {
         Row(
@@ -252,7 +253,7 @@ fun ChildSwitcherSheet(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(Capsule())
+                                .clip(CircleShape)
                                 .background(
                                     if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.secondaryContainer
@@ -348,7 +349,7 @@ fun PinLockScreen(
                         Box(
                             modifier = Modifier
                                 .size(18.dp)
-                                .clip(Capsule())
+                                .clip(CircleShape)
                                 .background(
                                     when {
                                         error -> MaterialTheme.colorScheme.error
@@ -379,7 +380,7 @@ fun PinLockScreen(
                             GlassSurface(
                                 modifier = Modifier
                                     .size(76.dp)
-                                    .clip(Capsule())
+                                    .clip(CircleShape)
                                     .clickable {
                                         error = false
                                         when (key) {
@@ -398,7 +399,7 @@ fun PinLockScreen(
                                             }
                                         }
                                     },
-                                shape = Capsule(),
+                                shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh
                             ) {
                                 Box(contentAlignment = Alignment.Center) {

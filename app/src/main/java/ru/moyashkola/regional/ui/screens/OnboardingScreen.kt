@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import com.kyant.shapes.RoundedRectangle
@@ -219,7 +220,7 @@ private fun WelcomeHeroStep(
                             }
                             Column {
                                 GlassSurface(
-                                    shape = Capsule(),
+                                    shape = CircleShape,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
                                 ) {
                                     Text(
@@ -247,7 +248,7 @@ private fun WelcomeHeroStep(
                 }
             }
 
-            item {
+            if (RegionsCatalog.regions.size > 1) item {
                 // Region Selector Card
                 Text(
                     text = "1. Выберите ваш регион",
@@ -327,7 +328,7 @@ private fun WelcomeHeroStep(
                     }
                 } else {
                     Text(
-                        text = "2. Авторизация через Госуслуги",
+                        text = "Вход через Госуслуги",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

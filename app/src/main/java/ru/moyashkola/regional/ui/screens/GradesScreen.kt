@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
@@ -88,7 +89,7 @@ fun GradesScreen(
                         selected = selectedTab == idx,
                         onClick = { selectedTab = idx },
                         label = { Text(tabs[idx]) },
-                        shape = Capsule()
+                        shape = CircleShape
                     )
                 }
             }

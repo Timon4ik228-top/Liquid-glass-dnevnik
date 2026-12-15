@@ -109,7 +109,7 @@ fun ProfileSettingsSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(glassRadius(14))
-                                .clickable { showRegionDialog = true }
+                                .clickable(enabled = RegionsCatalog.regions.size > 1) { showRegionDialog = true }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -122,7 +122,7 @@ fun ProfileSettingsSheet(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
-                            Text("Сменить", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            if (RegionsCatalog.regions.size > 1) Text("Сменить", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

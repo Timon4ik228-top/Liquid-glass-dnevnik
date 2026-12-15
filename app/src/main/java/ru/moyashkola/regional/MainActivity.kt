@@ -1,5 +1,6 @@
 package ru.moyashkola.regional
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
@@ -160,7 +161,7 @@ private fun MainDiaryShell(vm: DiaryViewModel, onOpenCustomization: () -> Unit) 
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .clip(Capsule())
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)),
                         contentAlignment = Alignment.Center
                     ) {

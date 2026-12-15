@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
@@ -154,7 +155,7 @@ fun PortfolioScreen(
                         selected = selectedCategory == null,
                         onClick = { selectedCategory = null },
                         label = { Text("Все (${allItems.size})") },
-                        shape = Capsule()
+                        shape = CircleShape
                     )
                 }
                 items(PortfolioCategory.entries) { cat ->
@@ -162,7 +163,7 @@ fun PortfolioScreen(
                         selected = selectedCategory == cat,
                         onClick = { selectedCategory = cat },
                         label = { Text(cat.title) },
-                        shape = Capsule()
+                        shape = CircleShape
                     )
                 }
             }
@@ -184,7 +185,7 @@ fun PortfolioScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         GlassSurface(
-                            shape = Capsule(),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(

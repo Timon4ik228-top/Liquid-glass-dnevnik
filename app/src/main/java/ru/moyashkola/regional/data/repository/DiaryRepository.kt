@@ -23,7 +23,12 @@ class DiaryRepository(context: Context) {
     fun loadSession(): UserSession {
         val json = prefs.getString(KEY_SESSION, null) ?: return UserSession()
         return try {
-            gson.fromJson(json, UserSession::class.java) ?: UserSession()
+            val saved = gson.fromJson(json, UserSession::class.java) ?: UserSession()
+            // Вход через сайт школы больше не поддерживается — просим войти заново через Госуслуги.
+            if (saved.mode == AuthMode.SITE) {
+                prefs.edit().remove(KEY_SESSION).apply()
+                UserSession()
+            } else saved
         } catch (_: Exception) {
             UserSession()
         }

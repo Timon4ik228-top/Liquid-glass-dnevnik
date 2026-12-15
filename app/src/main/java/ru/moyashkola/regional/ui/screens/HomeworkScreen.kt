@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
@@ -93,7 +94,7 @@ fun HomeworkScreen(
                             )
                         }
                         GlassSurface(
-                            shape = Capsule(),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.primary
                         ) {
                             Text(
@@ -109,7 +110,7 @@ fun HomeworkScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(10.dp)
-                            .clip(Capsule()),
+                            .clip(CircleShape),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f)
                     )
@@ -230,7 +231,7 @@ private fun HomeworkExpressiveCard(
                         )
                         if (item.isImportant && !item.isCompleted) {
                             GlassSurface(
-                                shape = Capsule(),
+                                shape = CircleShape,
                                 color = MaterialTheme.colorScheme.errorContainer
                             ) {
                                 Text(

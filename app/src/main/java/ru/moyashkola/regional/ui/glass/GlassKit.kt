@@ -20,6 +20,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PointMode
@@ -229,6 +232,7 @@ fun GlassWallpaper(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxSize()
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithCache {
                 val painter = WallpaperPainter(spec, size, this, image)
                 onDrawBehind { painter.paint(this) }
@@ -356,8 +360,12 @@ fun GlassSurface(
                 backdrop = backdrop!!,
                 shape = { shape },
                 effects = {
-                    colorControls(brightness = if (dark) 0f else 0.2f, saturation = style.saturation)
-                    blur((if (dark) 8f else 16f).dp.toPx() * style.blur)
+                    // The wallpaper behind panels is smooth, so a big blur adds cost but no look.
+                    // Colour matrix only when the user moved "Насыщенность" off its default.
+                    if (kotlin.math.abs(style.saturation - 1.5f) > 0.05f) {
+                        colorControls(brightness = if (dark) 0f else 0.2f, saturation = style.saturation)
+                    }
+                    if (style.blur > 0.05f) blur(4f.dp.toPx() * style.blur)
                     val h = (24f.dp.toPx() * style.refraction).coerceAtMost(size.minDimension * 0.28f)
                     if (h > 1f) lens(h, h * 2f, depthEffect = style.depth, chromaticAberration = style.chromatic)
                 },
@@ -433,7 +441,7 @@ private fun KyantButton(
             surfaceColor != Color.Unspecified -> if (dark) Color.White.copy(0.14f) else Color.Black.copy(0.06f)
             else -> Color.Transparent
         }
-        val shape = Capsule()
+        val shape = CircleShape
         Row(
             modifier
                 .alpha(if (enabled) 1f else 0.45f)
@@ -605,7 +613,7 @@ fun GlassFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
-    shape: Shape = Capsule()
+    shape: Shape = CircleShape
 ) {
     val cs = MaterialTheme.colorScheme
     val dark = isGlassDark()
@@ -643,7 +651,7 @@ fun GlassAssistChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: (@Composable () -> Unit)? = null,
-    shape: Shape = Capsule()
+    shape: Shape = CircleShape
 ) = GlassFilterChip(
     selected = false,
     onClick = onClick,
@@ -693,7 +701,7 @@ fun BoxScope.GlassTopBar(
     content: @Composable RowScope.() -> Unit
 ) {
     val style = LocalGlassStyle.current
-    val shape = Capsule()
+    val shape = CircleShape
     val container = kyantBarContainer().scaleAlpha(style.barOpacity)
     Row(
         modifier
@@ -780,7 +788,7 @@ private fun FlatBottomBar(
 ) {
     val cs = MaterialTheme.colorScheme
     val dark = isGlassDark()
-    val shape = Capsule()
+    val shape = CircleShape
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -883,7 +891,7 @@ fun GlassModalBottomSheet(
                             .align(Alignment.CenterHorizontally)
                             .padding(top = 10.dp, bottom = 4.dp)
                             .size(width = 36.dp, height = 4.dp)
-                            .clip(Capsule())
+                            .clip(CircleShape)
                             .background((if (dark) Color.White else Color.Black).copy(alpha = 0.28f))
                     )
                     content()

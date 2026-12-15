@@ -26,20 +26,8 @@ object RegionsCatalog {
             systemName = "Госуслуги. Моя школа",
             supportsNativeMesApi = true,
             loginKind = LoginKind.GOSUSLUGI
-        ),
-        // Электронная школа НСО: вход на самом сайте.
-        RegionConfig(
-            id = "nso_school",
-            code = "54",
-            name = "Новосибирская область — Электронная школа НСО",
-            city = "Новосибирск",
-            portalUrl = "https://school.nso.ru/",
-            authUrl = "https://school.nso.ru/",
-            apiBaseUrl = "https://school.nso.ru",
-            systemName = "Электронная школа НСО",
-            supportsNativeMesApi = false,
-            loginKind = LoginKind.SITE
         )
+    )
     )
 
     fun findById(id: String): RegionConfig =

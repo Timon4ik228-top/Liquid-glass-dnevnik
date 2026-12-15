@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -52,7 +53,7 @@ private class StylePreset(val title: String, val note: String, val apply: (AppSe
 private val StylePresets = listOf(
     StylePreset("Хрусталь", "Максимум стекла, сильное преломление") { s ->
         s.copy(
-            glassQuality = GlassQuality.MAX, liveBars = true,
+            glassQuality = GlassQuality.MAX, refractContent = false,
             glassBlur = 1.1f, glassRefraction = 1.4f, glassOpacity = 0.8f, glassSaturation = 1.8f,
             glassHighlight = HighlightKind.AMBIENT, glassDepth = true, glassChromatic = false,
             wallpaperKind = WallpaperKind.AURORA, wallpaperIntensity = 0.7f, wallpaperDots = true
@@ -60,7 +61,7 @@ private val StylePresets = listOf(
     },
     StylePreset("Матовое", "Мягкое размытие, почти без линзы") { s ->
         s.copy(
-            glassQuality = GlassQuality.BALANCED, liveBars = true,
+            glassQuality = GlassQuality.BALANCED, refractContent = false,
             glassBlur = 1.6f, glassRefraction = 0.5f, glassOpacity = 1.25f, glassSaturation = 1.2f,
             glassHighlight = HighlightKind.PLAIN, glassDepth = false,
             wallpaperKind = WallpaperKind.GRADIENT, wallpaperIntensity = 0.5f, wallpaperDots = false
@@ -68,7 +69,7 @@ private val StylePresets = listOf(
     },
     StylePreset("Скорость", "Лёгкий режим для слабых устройств") { s ->
         s.copy(
-            glassQuality = GlassQuality.LITE, liveBars = false,
+            glassQuality = GlassQuality.LITE, refractContent = false,
             wallpaperKind = WallpaperKind.SOLID, wallpaperDots = false, wallpaperIntensity = 0.6f
         )
     }
@@ -131,7 +132,7 @@ fun CustomizationScreen(
                             onUpdate { s ->
                                 val d = AppSettings()
                                 s.copy(
-                                    glassQuality = d.glassQuality, liveBars = d.liveBars, haptics = d.haptics,
+                                    glassQuality = d.glassQuality, refractContent = d.refractContent, haptics = d.haptics,
                                     accentArgb = d.accentArgb, wallpaperKind = d.wallpaperKind,
                                     wallpaperPalette = d.wallpaperPalette, wallpaperIntensity = d.wallpaperIntensity,
                                     wallpaperDots = d.wallpaperDots, wallpaperImagePath = "",
@@ -301,9 +302,9 @@ private fun PerformanceSection(s: AppSettings, onUpdate: ((AppSettings) -> AppSe
         )
         SwitchRow(
             "Панели отражают контент",
-            "Шапка и нижние вкладки преломляют прокручиваемый список. Отключите для скорости.",
-            s.liveBars
-        ) { v -> onUpdate { it.copy(liveBars = v) } }
+            "Шапка и вкладки преломляют прокручиваемый список. Заметно нагружает GPU — по умолчанию выключено.",
+            s.refractContent
+        ) { v -> onUpdate { it.copy(refractContent = v) } }
         SwitchRow("Вибро-отклик", "Лёгкая вибрация при нажатиях", s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
     }
 }
@@ -357,9 +358,9 @@ private fun AccentDot(color: Color?, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .size(40.dp)
-            .clip(Capsule())
+            .clip(CircleShape)
             .background(color ?: MaterialTheme.colorScheme.surfaceContainerHighest)
-            .border(BorderStroke(2.dp, ring), Capsule())
+            .border(BorderStroke(2.dp, ring), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

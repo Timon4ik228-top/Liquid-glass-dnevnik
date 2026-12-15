@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
@@ -55,7 +56,7 @@ fun ServicesScreen(
                         selected = sectionIndex == idx,
                         onClick = { sectionIndex = idx },
                         label = { Text(sections[idx]) },
-                        shape = Capsule()
+                        shape = CircleShape
                     )
                 }
             }
@@ -86,7 +87,7 @@ fun ServicesScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 GlassSurface(
-                                    shape = Capsule(),
+                                    shape = CircleShape,
                                     color = MaterialTheme.colorScheme.primaryContainer
                                 ) {
                                     Text(
@@ -113,7 +114,7 @@ fun ServicesScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(7.dp)
-                                    .clip(Capsule())
+                                    .clip(CircleShape)
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

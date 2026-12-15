@@ -6,7 +6,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import com.kyant.shapes.RoundedRectangle
+import androidx.compose.foundation.shape.RoundedCornerShape
 import ru.moyashkola.regional.data.model.AppSettings
 import ru.moyashkola.regional.data.model.GlassQuality
 import ru.moyashkola.regional.data.model.HighlightKind
@@ -17,7 +17,7 @@ import ru.moyashkola.regional.data.model.WallpaperPalette
 @Immutable
 data class GlassStyle(
     val quality: GlassQuality = GlassQuality.BALANCED,
-    val liveBars: Boolean = true,
+    val liveBars: Boolean = false,
     val haptics: Boolean = true,
     val accentArgb: Long = 0L,
     val wallpaperKind: WallpaperKind = WallpaperKind.AURORA,
@@ -37,7 +37,7 @@ data class GlassStyle(
     val tabLabels: Boolean = true,
     val barOpacity: Float = 1f
 ) {
-    /** Cards ("плашки") use the live backdrop shader. */
+    /** Cards ("плашки") use a live lens shader (Максимум only). */
     val livePanels: Boolean get() = quality == GlassQuality.MAX
 
     /** Kyant buttons / toggles / sliders / tabs use their live shaders. */
@@ -55,7 +55,7 @@ data class GlassStyle(
 
 fun AppSettings.toGlassStyle() = GlassStyle(
     quality = glassQuality,
-    liveBars = liveBars,
+    liveBars = refractContent,
     haptics = haptics,
     accentArgb = accentArgb,
     wallpaperKind = wallpaperKind,
@@ -82,5 +82,6 @@ val LocalGlassStyle = compositionLocalOf { GlassStyle() }
 @Composable
 fun glassRadius(base: Int): Shape {
     val scale = LocalGlassStyle.current.cornerScale
-    return remember(base, scale) { RoundedRectangle((base * scale).dp) }
+    // Standard rounded corners: clipped by the GPU outline path, unlike a custom continuous path.
+    return remember(base, scale) { RoundedCornerShape((base * scale).dp) }
 }

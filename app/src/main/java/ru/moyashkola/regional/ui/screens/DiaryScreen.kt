@@ -1,5 +1,6 @@
 package ru.moyashkola.regional.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.Capsule
 import ru.moyashkola.regional.ui.glass.*
@@ -155,7 +156,7 @@ fun DiaryScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(5.dp)
-                                        .clip(Capsule())
+                                        .clip(CircleShape)
                                         .background(
                                             if (hasLessons) fg.copy(alpha = if (isSelected) 0.9f else 0.45f)
                                             else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
@@ -294,7 +295,7 @@ fun DiaryScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 GlassSurface(
-                                    shape = Capsule(),
+                                    shape = CircleShape,
                                     color = MaterialTheme.colorScheme.secondaryContainer
                                 ) {
                                     Text(
@@ -418,7 +419,7 @@ private fun LessonExpressiveCard(
                         )
                         if (lesson.isReplaced) {
                             GlassSurface(
-                                shape = Capsule(),
+                                shape = CircleShape,
                                 color = MaterialTheme.colorScheme.tertiaryContainer
                             ) {
                                 Text(
@@ -515,7 +516,7 @@ private fun LessonExpressiveCard(
                     }
                     if (lesson.materialsCount > 0) {
                         GlassSurface(
-                            shape = Capsule(),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                         ) {
                             Text(
@@ -528,7 +529,7 @@ private fun LessonExpressiveCard(
                     }
                     if (hasPersonalNote) {
                         GlassSurface(
-                            shape = Capsule(),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Text(
