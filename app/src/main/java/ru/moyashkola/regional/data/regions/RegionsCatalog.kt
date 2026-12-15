@@ -28,7 +28,6 @@ object RegionsCatalog {
             loginKind = LoginKind.GOSUSLUGI
         )
     )
-    )
 
     fun findById(id: String): RegionConfig =
         regions.firstOrNull { it.id == id } ?: regions.first()
